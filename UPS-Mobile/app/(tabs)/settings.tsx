@@ -19,7 +19,7 @@ import { AIProviderSelector } from '../../components/ai/AIProviderSelector';
 
 const { width } = Dimensions.get('window');
 
-const FREE_THEMES: AccentColor[] = ['purple', 'blue', 'slate'];
+const FREE_THEMES: AccentColor[] = ['neon_pulse', 'purple', 'blue', 'slate'];
 
 const getButtonTextColor = (hex: string) => {
   const clean = hex.replace('#', '');
@@ -28,7 +28,7 @@ const getButtonTextColor = (hex: string) => {
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.72 ? '#0F172A' : '#FFFFFF';
+  return luminance > 0.62 ? '#0F172A' : '#FFFFFF';
 };
 
 const PaletteItem = React.memo(({ colorName, values, isActive, isLocked, onPress, isDark }: any) => (
@@ -141,7 +141,7 @@ const NeuralToast = ({ visible, palette, isDark }: { visible: boolean; palette: 
 
 export default function SettingsScreen() {
   const { 
-    theme, mode, setMode, isDark, accent, setAccent, 
+    theme, mode, setMode, isDark, accent, setAccent, palette,
     apiKey, setApiKey, modelId, setModelId, 
     serverIp, setServerIp, upsModel, setUpsModel, 
     upsTopology, setUpsTopology, glowRaysEnabled, setGlowRaysEnabled 
@@ -320,7 +320,7 @@ export default function SettingsScreen() {
           style={{ marginBottom: 16, borderRadius: 20, overflow: 'hidden' }}
         >
           <LinearGradient
-            colors={Palettes[accent].gradient}
+            colors={palette.gradient}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={{
@@ -353,7 +353,7 @@ export default function SettingsScreen() {
         </TouchableOpacity>
 
         <CollapsibleSection title={t('settings.sections.language')} isOpen={sections.language} onToggle={() => toggleSection('language')} theme={theme}>
-          <GlowCard palette={Palettes[accent]} isDark={isDark} borderRadius={24}>
+          <GlowCard palette={palette} isDark={isDark} borderRadius={24}>
             <View style={styles.langSelectorCard}>
               <View style={styles.langHeader}>
                 <Languages size={18} color={theme.colors.accent.primary} />
@@ -386,7 +386,7 @@ export default function SettingsScreen() {
         <CollapsibleSection title={t('settings.sections.appearance')} isOpen={sections.appearance} onToggle={() => toggleSection('appearance')} theme={theme}>
           <View style={styles.themeGrid}>
             <View style={{ flex: 1 }}>
-              <GlowCard palette={Palettes[accent]} isDark={isDark} borderRadius={20} onPress={() => setMode('light')}>
+              <GlowCard palette={palette} isDark={isDark} borderRadius={20} onPress={() => setMode('light')}>
                 <View style={[styles.themeOption, { borderColor: mode === 'light' ? theme.colors.accent.primary : 'transparent', borderWidth: mode === 'light' ? 2 : 0 }]}>
                   <Sun size={20} color={mode === 'light' ? theme.colors.accent.primary : theme.colors.text.tertiary} />
                   <Text style={[styles.themeOptionLabel, { color: mode === 'light' ? theme.colors.text.primary : theme.colors.text.tertiary }]}>{t('settings.appearance.light')}</Text>
@@ -394,7 +394,7 @@ export default function SettingsScreen() {
               </GlowCard>
             </View>
             <View style={{ flex: 1 }}>
-              <GlowCard palette={Palettes[accent]} isDark={isDark} borderRadius={20} onPress={() => setMode('dark')}>
+              <GlowCard palette={palette} isDark={isDark} borderRadius={20} onPress={() => setMode('dark')}>
                 <View style={[styles.themeOption, { borderColor: mode === 'dark' ? theme.colors.accent.primary : 'transparent', borderWidth: mode === 'dark' ? 2 : 0 }]}>
                   <Moon size={20} color={mode === 'dark' ? theme.colors.accent.primary : theme.colors.text.tertiary} />
                   <Text style={[styles.themeOptionLabel, { color: mode === 'dark' ? theme.colors.text.primary : theme.colors.text.tertiary }]}>{t('settings.appearance.dark')}</Text>
@@ -402,7 +402,7 @@ export default function SettingsScreen() {
               </GlowCard>
             </View>
             <View style={{ flex: 1 }}>
-              <GlowCard palette={Palettes[accent]} isDark={isDark} borderRadius={20} onPress={() => setMode('system')}>
+              <GlowCard palette={palette} isDark={isDark} borderRadius={20} onPress={() => setMode('system')}>
                 <View style={[styles.themeOption, { borderColor: mode === 'system' ? theme.colors.accent.primary : 'transparent', borderWidth: mode === 'system' ? 2 : 0 }]}>
                   <Monitor size={20} color={mode === 'system' ? theme.colors.accent.primary : theme.colors.text.tertiary} />
                   <Text style={[styles.themeOptionLabel, { color: mode === 'system' ? theme.colors.text.primary : theme.colors.text.tertiary }]}>{t('settings.appearance.system')}</Text>
@@ -435,7 +435,7 @@ export default function SettingsScreen() {
         </CollapsibleSection>
 
         <CollapsibleSection title={t('settings.sections.network')} isOpen={sections.network} onToggle={() => toggleSection('network')} theme={theme}>
-          <GlowCard palette={Palettes[accent]} isDark={isDark} borderRadius={28}>
+          <GlowCard palette={palette} isDark={isDark} borderRadius={28}>
             <View style={styles.aiConfigCard}>
               <Text style={[styles.aiDescription, { color: theme.colors.text.tertiary, fontFamily: 'Outfit_500Medium' }]}>
                 {t('settings.network.description')}
@@ -593,7 +593,7 @@ export default function SettingsScreen() {
 
         {/* System Info Panel */}
         <Animated.View entering={FadeInUp.delay(400)} style={styles.section}>
-          <GlowCard palette={Palettes[accent]} isDark={isDark} borderRadius={24}>
+          <GlowCard palette={palette} isDark={isDark} borderRadius={24}>
             <View style={[styles.systemPanel, { backgroundColor: isDark ? 'rgba(15, 23, 42, 0.4)' : 'rgba(226, 232, 240, 0.4)' }]}>
               <View style={styles.systemRow}>
                 <ShieldCheck size={16} color={theme.colors.accent.success} />
@@ -679,7 +679,7 @@ export default function SettingsScreen() {
       </ScrollView>
 
       {/* Persistent Alert Layer */}
-      <NeuralToast visible={showToast} palette={Palettes[accent]} isDark={isDark} />
+      <NeuralToast visible={showToast} palette={palette} isDark={isDark} />
 
       {/* Language Selection Modal */}
       <Modal

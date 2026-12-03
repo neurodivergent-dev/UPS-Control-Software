@@ -569,8 +569,11 @@ export default function AIChatScreen() {
           maxToRenderPerBatch={8}
           windowSize={9}
           updateCellsBatchingPeriod={40}
-          removeClippedSubviews={Platform.OS === 'android'}
-          maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+          onContentSizeChange={() => {
+            if (!showScrollToBottom) {
+              flatListRef.current?.scrollToEnd({ animated: false });
+            }
+          }}
         />
 
         {showScrollToBottom && (
@@ -684,7 +687,7 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   listContent: { padding: 16, paddingBottom: 10 },
 
-  messageWrapper: { maxWidth: '85%', marginBottom: 18, gap: 4 },
+  messageWrapper: { maxWidth: '85%', marginBottom: 18, gap: 4, flexShrink: 1 },
   aiWrapper: { alignSelf: 'flex-start' },
   userWrapper: { alignSelf: 'flex-end' },
   authorRow: {
@@ -696,7 +699,7 @@ const styles = StyleSheet.create({
   rowLeft: { justifyContent: 'flex-start' },
   rowRight: { justifyContent: 'flex-end' },
   authorText: { fontSize: 8, letterSpacing: 1.5, fontFamily: 'Outfit_800ExtraBold' },
-  bubble: { padding: 14, borderRadius: 18 },
+  bubble: { padding: 14, borderRadius: 18, overflow: 'hidden', flexShrink: 1 },
   bubbleText: { fontSize: 14, lineHeight: 22, fontFamily: 'Outfit_500Medium' },
   timestamp: {
     fontSize: 9,

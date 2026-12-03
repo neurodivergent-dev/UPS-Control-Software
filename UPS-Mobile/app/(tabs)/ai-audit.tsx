@@ -30,7 +30,7 @@ const getButtonTextColor = (hex: string) => {
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.72 ? '#0F172A' : '#FFFFFF';
+  return luminance > 0.62 ? '#0F172A' : '#FFFFFF';
 };
 
 export default function AIScreen() {
@@ -155,7 +155,7 @@ export default function AIScreen() {
 
           <TouchableOpacity 
             style={styles.authLink}
-            onPress={() => router.push('/settings')}
+            onPress={() => router.push('/(tabs)/settings')}
           >
             <Text style={[styles.authLinkText, { color: theme.colors.text.tertiary, fontFamily: 'Outfit_700Bold' }]}>{t('ai_audit.buttons.update_auth')}</Text>
           </TouchableOpacity>

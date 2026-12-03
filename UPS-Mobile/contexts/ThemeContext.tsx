@@ -6,6 +6,7 @@ import { AIProvider, ProviderConfig, ProviderConfigMap, DEFAULT_PROVIDER_CONFIGS
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type AccentColor = 
+  | 'neon_pulse'
   | 'purple' 
   | 'blue' 
   | 'emerald' 
@@ -52,7 +53,8 @@ export interface PaletteColors {
 }
 
 export const Palettes: Record<AccentColor, PaletteColors> = {
-  // Classic & Clean
+  // Signature & Classic
+  neon_pulse: { primary: '#00E5FF', secondary: '#A855F7', gradient: ['#00E5FF', '#A855F7'], muted: '#00E5FF25' },
   purple: { primary: '#BC00FF', secondary: '#8A2BE2', gradient: ['#BC00FF', '#8A2BE2'], muted: '#BC00FF20' },
   blue: { primary: '#3b82f6', secondary: '#1d4ed8', gradient: ['#3b82f6', '#1d4ed8'], muted: '#3b82f620' },
   emerald: { primary: '#10b981', secondary: '#059669', gradient: ['#10b981', '#059669'], muted: '#10b98120' },
@@ -119,11 +121,70 @@ interface ThemeContextType {
   updateProviderConfig: (provider: AIProvider, patch: Partial<ProviderConfig>) => void;
 }
 
+const softenHexForLightMode = (hex: string): string => {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return hex;
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  let l = (max + min) / 2;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r:
+        h = (g - b) / d + (g < b ? 6 : 0);
+        break;
+      case g:
+        h = (b - r) / d + 2;
+        break;
+      case b:
+        h = (r - g) / d + 4;
+        break;
+    }
+    h /= 6;
+  }
+
+  // Tone down neon saturation and lower bright lightness so accents stay crisp & subtle on light backgrounds
+  const newS = Math.min(s, 0.76);
+  const newL = l > 0.42 ? Math.max(0.32, l * 0.74) : l;
+
+  const hue2rgb = (p: number, q: number, t: number) => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  };
+
+  let nr: number, ng: number, nb: number;
+  if (newS === 0) {
+    nr = ng = nb = newL;
+  } else {
+    const q = newL < 0.5 ? newL * (1 + newS) : newL + newS - newL * newS;
+    const p = 2 * newL - q;
+    nr = hue2rgb(p, q, h + 1 / 3);
+    ng = hue2rgb(p, q, h);
+    nb = hue2rgb(p, q, h - 1 / 3);
+  }
+
+  const toHex = (x: number) => Math.round(x * 255).toString(16).padStart(2, '0');
+  return `#${toHex(nr)}${toHex(ng)}${toHex(nb)}`;
+};
+
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mode, setMode] = useState<ThemeMode>('system');
-  const [accent, setAccent] = useState<AccentColor>('purple');
+  const [accent, setAccent] = useState<AccentColor>('neon_pulse');
   const [apiKey, setApiKey] = useState<string>('');
   const [modelId, setModelId] = useState<string>('llama-3.3-70b-versatile');
   const [serverIp, setServerIp] = useState<string>('192.168.1.203');
@@ -225,14 +286,25 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [mode, systemColorScheme]);
 
   const palette = useMemo(() => {
-    const basePalette = Palettes[accent] || Palettes['purple'];
+    const basePalette = Palettes[accent] || Palettes['neon_pulse'];
     // Special Case: Frost (White) on Light mode should be dark for readability
     if (accent === 'frost' && !isDark) {
       return {
         ...basePalette,
-        primary: '#0f172a', // Deep Slate/Black
+        primary: '#0f172a',
         secondary: '#334155',
-        muted: '#0f172a20'
+        gradient: ['#0f172a', '#334155'] as [string, string],
+        muted: '#0f172a18'
+      };
+    }
+    if (!isDark) {
+      const primary = softenHexForLightMode(basePalette.primary);
+      const secondary = softenHexForLightMode(basePalette.secondary);
+      return {
+        primary,
+        secondary,
+        gradient: [primary, secondary] as [string, string],
+        muted: `${primary}18`,
       };
     }
     return basePalette;
