@@ -27,7 +27,7 @@
         "backgroundColor": "#020617"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.metaframe.upsmobile",
+      "package": "com.metaframe.upscore",
       "softwareKeyboardLayoutMode": "resize",
       "usesCleartextTraffic": true,
       "versionCode": 3
