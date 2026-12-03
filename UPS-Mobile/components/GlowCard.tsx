@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface GlowCardProps extends ViewProps {
   children: React.ReactNode;
@@ -21,6 +22,7 @@ interface GlowCardProps extends ViewProps {
 }
 
 export const GlowCard = ({ children, palette, isDark, borderRadius = 28, style, onPress, ...props }: GlowCardProps) => {
+  const { glowRaysEnabled } = useTheme();
   const [layout, setLayout] = React.useState({ width: 0, height: 0 });
   const rotation = useSharedValue(0);
   const tiltRotateX = useSharedValue(0);
@@ -30,12 +32,16 @@ export const GlowCard = ({ children, palette, isDark, borderRadius = 28, style, 
 
   // Sitedeki 4s linear dönen lazer kırıntısı
   React.useEffect(() => {
+    if (!glowRaysEnabled) {
+      rotation.value = 0;
+      return;
+    }
     rotation.value = withRepeat(
       withTiming(360, { duration: 4000, easing: Easing.linear }),
       -1,
       false
     );
-  }, []);
+  }, [glowRaysEnabled]);
 
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -85,18 +91,30 @@ export const GlowCard = ({ children, palette, isDark, borderRadius = 28, style, 
       <GestureDetector gesture={gesture}>
         <Animated.View
           onLayout={onLayout}
-          style={[styles.container, { borderRadius }, animatedTilt, style]}
+          style={[
+            styles.container,
+            {
+              borderRadius,
+              backgroundColor: glowRaysEnabled
+                ? 'rgba(255,255,255,0.05)'
+                : isDark
+                  ? 'rgba(255,255,255,0.08)'
+                  : 'rgba(0,0,0,0.08)',
+            },
+            animatedTilt,
+            style,
+          ]}
           {...props}
         >
           {/* Sitedeki .rotating-border-light (The Lazer Beam) */}
-          {layout.width > 0 && (
+          {glowRaysEnabled && layout.width > 0 && (
             <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
               <Animated.View style={[
                 { width: beamSize, height: beamSize, borderRadius: beamSize / 2 },
                 animatedBeam
               ]}>
                 <LinearGradient
-                  colors={['transparent', palette.primary, 'transparent', palette.primary, 'transparent']}
+                  colors={['transparent', palette?.primary || '#BC00FF', 'transparent', palette?.secondary || palette?.primary || '#8A2BE2', 'transparent']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                   style={StyleSheet.absoluteFill}

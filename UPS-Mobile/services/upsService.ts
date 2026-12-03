@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { useQuery } from '@tanstack/react-query';
+import { AIProvider, ProviderConfig, sendAIChatCompletion } from './aiService';
 
 // Global storage for the discovered port name
 // Dynamic Discovery for multi-device support
@@ -151,8 +152,55 @@ export const fetchUPSData = async (ip: string): Promise<UPSDataResponse> => {
 
     return response.data;
   } catch (error: any) {
-    console.error('Core Connection Failure:', error.message);
+    console.warn(`[UPS Connection] Failed to reach http://${ip}:15178 - ${error.message}`);
     throw error;
+  }
+};
+
+export interface ConnectionTestResult {
+  success: boolean;
+  message: string;
+  portName?: string;
+}
+
+export const testUPSConnection = async (ip: string): Promise<ConnectionTestResult> => {
+  if (!ip || !ip.trim()) {
+    return { success: false, message: 'IP adresi belirtilmedi' };
+  }
+  const cleanIp = ip.trim();
+  const urls = getUrls(cleanIp);
+  try {
+    const response = await axios.post(
+      `${urls.MONITOR}?${Math.random()}`,
+      `portName=${discoveredPortName || ''}`,
+      {
+        headers: getHeaders(urls.BASE, urls.REFERER, sessionCookie),
+        timeout: 4000,
+        withCredentials: true,
+      }
+    );
+
+    const html = response.data;
+    let portName: string | undefined;
+    if (typeof html === 'string') {
+      const portMatch = html.match(/name="portName"\s+value=["'](USB[^"']+)["']/i) ||
+                       html.match(/name="comPort"\s+value=["'](USB[^"']+)["']/i);
+      if (portMatch && portMatch[1]) {
+        portName = portMatch[1];
+        discoveredPortName = portName;
+      }
+    }
+
+    return {
+      success: true,
+      message: 'OK',
+      portName: portName || discoveredPortName || undefined,
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      message: error?.message || 'Network Error',
+    };
   }
 };
 
@@ -202,7 +250,15 @@ export const useUPSData = (ip: string) => {
   return useQuery({
     queryKey: ['upsData', ip],
     queryFn: () => fetchUPSData(ip),
-    refetchInterval: 3000,
+    refetchInterval: (query: any) => {
+      // Hata durumunda sonsuz log ve ag dongusune girmemesi icin durdurulur
+      if (query.state.status === 'error') {
+        return false;
+      }
+      return 3000;
+    },
+    retry: 1,
+    retryDelay: 1500,
     enabled: !!ip,
   });
 };
@@ -211,56 +267,49 @@ export const useUPSLogs = (ip: string) => {
   return useQuery({
     queryKey: ['upsLogs', ip],
     queryFn: () => fetchUPSLogs(ip),
-    refetchInterval: 15000,
+    refetchInterval: (query: any) => {
+      if (query.state.status === 'error') {
+        return false;
+      }
+      return 15000;
+    },
+    retry: 1,
     enabled: !!ip,
   });
 };
 
 export const analyzeUPSWithAI = async (
-  apiKey: string,
-  data: UPSWorkInfo,
-  model: string = 'llama-3.3-70b-versatile'
+  provider: AIProvider,
+  config: ProviderConfig,
+  data: UPSWorkInfo
 ): Promise<string> => {
-  const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
   const i18n = require('./i18n').default;
   const isTr = i18n.language?.startsWith('tr');
 
   try {
-    const response = await axios.post(
-      GROQ_API_URL,
-      {
-        model: model,
-        messages: [
-          {
-            role: 'system',
-            content: isTr
-              ? `Sen bir endüstriyel UPS uzmanı ve veri analistisin. Sana gelen donanım verilerini inceleyerek sistemin sağlığını, verimliliğini ve olası riskleri analiz etmelisin. 
-                 Yanıtın teknik, profesyonel ve doğrudan olmalı. Madde işaretleri kullan. 'Operatör' diye hitap et.`
-              : `You are an industrial UPS expert and data analyst. Analyze the provided hardware data to evaluate system health, efficiency, and potential risks. 
-                 Your response must be technical, professional, and direct. Use bullet points. Address user as 'Operator'.`,
-          },
-          {
-            role: 'user',
-            content: isTr
-              ? `Donanım Verileri: Batarya %${data.batteryCapacity}, Voltaj ${data.batteryVoltage}V, Kalan Süre ${data.batteryRemainTime} dk, Giriş ${data.inputVoltage}V, Çıkış ${data.outputVoltage}V, Yük %${data.outputLoadPercent}, Sıcaklık ${data.temperatureView}°C, Mod ${data.workMode}. Uyarılar: ${data.warnings.join(', ') || 'Yok'}. 
-                 Bu verileri analiz et ve sistem durumunu raporla.`
-              : `Hardware Data: Battery ${data.batteryCapacity}%, Voltage ${data.batteryVoltage}V, Remaining Time ${data.batteryRemainTime} mins, Input ${data.inputVoltage}V, Output ${data.outputVoltage}V, Load ${data.outputLoadPercent}%, Temp ${data.temperatureView}°C, Mode ${data.workMode}. Warnings: ${data.warnings.join(', ') || 'None'}. 
-                 Analyze this data and report the system status.`,
-          },
-        ],
-        temperature: 0.5,
-        max_tokens: 1024,
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
+    return await sendAIChatCompletion(
+      provider,
+      config,
+      [
+        {
+          role: 'system',
+          content: isTr
+            ? `Sen bir endüstriyel UPS uzmanı ve veri analistisin. Sana gelen donanım verilerini inceleyerek sistemin sağlığını, verimliliğini ve olası riskleri analiz etmelisin. 
+               Yanıtın teknik, profesyonel ve doğrudan olmalı. Madde işaretleri kullan. 'Operatör' diye hitap et. Asla LaTeX ($...$, \\approx, \\times, \\frac vb.) kullanma; bunun yerine ≈, ×, °C, ± gibi düz Unicode semboller kullan.`
+            : `You are an industrial UPS expert and data analyst. Analyze the provided hardware data to evaluate system health, efficiency, and potential risks. 
+               Your response must be technical, professional, and direct. Use bullet points. Address user as 'Operator'. Never use LaTeX syntax ($...$, \\approx, \\times, \\frac, etc.); use plain Unicode symbols like ≈, ×, °C, ± instead.`,
         },
-        timeout: 15000,
-      }
+        {
+          role: 'user',
+          content: isTr
+            ? `Donanım Verileri: Batarya %${data.batteryCapacity}, Voltaj ${data.batteryVoltage}V, Kalan Süre ${data.batteryRemainTime} dk, Giriş ${data.inputVoltage}V, Çıkış ${data.outputVoltage}V, Yük %${data.outputLoadPercent}, Sıcaklık ${data.temperatureView}°C, Mod ${data.workMode}. Uyarılar: ${data.warnings.join(', ') || 'Yok'}. 
+               Bu verileri analiz et ve sistem durumunu raporla.`
+            : `Hardware Data: Battery ${data.batteryCapacity}%, Voltage ${data.batteryVoltage}V, Remaining Time ${data.batteryRemainTime} mins, Input ${data.inputVoltage}V, Output ${data.outputVoltage}V, Load ${data.outputLoadPercent}%, Temp ${data.temperatureView}°C, Mode ${data.workMode}. Warnings: ${data.warnings.join(', ') || 'None'}. 
+               Analyze this data and report the system status.`,
+        },
+      ],
+      { temperature: 0.5, maxTokens: 1024, timeout: 15000 }
     );
-
-    return response.data.choices[0].message.content;
   } catch (error: any) {
     console.error('AI Analysis Error:', error.message);
     return isTr 

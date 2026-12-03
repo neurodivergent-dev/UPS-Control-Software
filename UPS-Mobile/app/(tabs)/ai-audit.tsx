@@ -12,18 +12,31 @@ import {
   MessageSquare,
 } from 'lucide-react-native';
 import { useUPSData, analyzeUPSWithAI } from '../../services/upsService';
+import { AI_PROVIDERS, isLocalProvider, formatAIOutputForMarkdown } from '../../services/aiService';
 import { useTranslation } from 'react-i18next';
 import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useSubscription } from '../../contexts/SubscriptionContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlowCard } from '../../components/GlowCard';
 
 const { width } = Dimensions.get('window');
 const AI_CACHE_KEY = '@ups_ai_analysis_cache';
 
+const getButtonTextColor = (hex: string) => {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return '#FFFFFF';
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.72 ? '#0F172A' : '#FFFFFF';
+};
+
 export default function AIScreen() {
-  const { theme, isDark, palette, apiKey, modelId, serverIp } = useTheme();
-  const { t } = useTranslation();
+  const { theme, isDark, palette, apiKey, modelId, serverIp, aiProvider, providerConfigs } = useTheme();
+  const { isPro } = useSubscription();
+  const { t, i18n } = useTranslation();
   const { data } = useUPSData(serverIp);
   const [analysis, setAnalysis] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -44,10 +57,17 @@ export default function AIScreen() {
   }, []);
 
   const handleAnalyze = async () => {
-    if (!data?.workInfo || !apiKey) return;
+    if (!isPro && !isLocalProvider(aiProvider)) {
+      router.push('/paywall');
+      return;
+    }
+    const activeConfig = providerConfigs[aiProvider] || { apiKey, model: modelId };
+    const providerMeta = AI_PROVIDERS.find((p) => p.id === aiProvider);
+    if (!data?.workInfo) return;
+    if (providerMeta?.requiresKey && !activeConfig.apiKey?.trim()) return;
     setIsAnalyzing(true);
     try {
-      const result = await analyzeUPSWithAI(apiKey, data.workInfo, modelId);
+      const result = await analyzeUPSWithAI(aiProvider, activeConfig, data.workInfo);
       setAnalysis(result);
       // Save to cache
       await AsyncStorage.setItem(AI_CACHE_KEY, result);
@@ -124,7 +144,11 @@ export default function AIScreen() {
                 disabled={isAnalyzing}
                 style={[styles.initiateButton, { backgroundColor: palette.primary }]}
               >
-                <Text style={[styles.initiateButtonText, { color: theme.colors.text.inverse, fontFamily: 'Outfit_900Black' }]}>{t('ai_audit.buttons.initiate')}</Text>
+                <Text style={[styles.initiateButtonText, { color: getButtonTextColor(palette.primary), fontFamily: 'Outfit_900Black' }]}>
+                  {!isPro && !isLocalProvider(aiProvider)
+                    ? (i18n.language === 'tr' ? 'PRO İLE ANALİZ ET' : 'UNLOCK CLOUD AI (PRO)')
+                    : t('ai_audit.buttons.initiate')}
+                </Text>
               </TouchableOpacity>
             </View>
           </GlowCard>
@@ -177,7 +201,7 @@ export default function AIScreen() {
                       },
                     }}
                   >
-                    {analysis}
+                    {formatAIOutputForMarkdown(analysis)}
                   </Markdown>
                   <TouchableOpacity style={styles.flushButton} onPress={clearAnalysis}>
                     <Text style={[styles.flushButtonText, { color: palette.primary, fontFamily: 'Outfit_700Bold' }]}>{t('ai_audit.buttons.flush')}</Text>

@@ -1,24 +1,77 @@
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, ScrollView, Dimensions, TextInput, Modal, Pressable } from 'react-native';
-import { Settings as SettingsIcon, Sun, Moon, Monitor, ChevronDown, Activity, ShieldCheck, Cpu, Key, Save, Languages, Check, X } from 'lucide-react-native';
+import { StyleSheet, View, Text, TouchableOpacity, ScrollView, Dimensions, TextInput, Modal, Pressable, ActivityIndicator, Switch } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
+import * as Updates from 'expo-updates';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router } from 'expo-router';
+import { testUPSConnection, useUPSData } from '../../services/upsService';
+import { Settings as SettingsIcon, Sun, Moon, Monitor, ChevronDown, ChevronRight, Activity, ShieldCheck, Cpu, Key, Save, Languages, Check, X, Wifi, Copy, AlertTriangle, CheckCircle2, RotateCcw, Crown, Lock } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import Animated, { FadeIn, FadeInUp, Layout, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useTheme, AccentColor, Palettes } from '../../contexts/ThemeContext';
+import { useSubscription } from '../../contexts/SubscriptionContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlowCard } from '../../components/GlowCard';
+import { AIProviderSelector } from '../../components/ai/AIProviderSelector';
 
 const { width } = Dimensions.get('window');
 
-const PaletteItem = React.memo(({ colorName, values, isActive, onPress, isDark }: any) => (
+const FREE_THEMES: AccentColor[] = ['purple', 'blue', 'slate'];
+
+const getButtonTextColor = (hex: string) => {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return '#FFFFFF';
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.72 ? '#0F172A' : '#FFFFFF';
+};
+
+const PaletteItem = React.memo(({ colorName, values, isActive, isLocked, onPress, isDark }: any) => (
   <View style={styles.paletteWrapper}>
-    <GlowCard palette={values} isDark={isDark} borderRadius={16} onPress={() => onPress(colorName)}>
-      <View style={[styles.paletteBox, { borderColor: isActive ? values.primary : 'transparent', borderWidth: isActive ? 2 : 0 }]}>
-        <View style={[styles.paletteCircle, { backgroundColor: values.primary }]} />
-        <Text style={[styles.paletteLabel, { color: isActive ? values.primary : (isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)'), fontFamily: isActive ? 'Outfit_700Bold' : 'Outfit_500Medium' }]}>
-          {colorName.toUpperCase()}
-        </Text>
-      </View>
-    </GlowCard>
+    <TouchableOpacity
+      activeOpacity={0.75}
+      onPress={() => onPress(colorName)}
+      style={[
+        styles.paletteBox,
+        {
+          backgroundColor: isDark ? '#020617' : '#FFFFFF',
+          borderColor: isActive
+            ? values.primary
+            : isDark
+              ? 'rgba(255,255,255,0.08)'
+              : 'rgba(0,0,0,0.08)',
+          borderWidth: isActive ? 2 : 1,
+        },
+      ]}
+    >
+      <LinearGradient
+        colors={values.gradient}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.paletteCircle}
+      />
+      {isLocked && (
+        <View style={styles.paletteLockBadge}>
+          <Lock size={10} color="#fff" />
+        </View>
+      )}
+      <Text
+        numberOfLines={1}
+        style={[
+          styles.paletteLabel,
+          {
+            color: isActive ? values.primary : (isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.5)'),
+            fontFamily: isActive ? 'Outfit_800ExtraBold' : 'Outfit_600SemiBold',
+          }
+        ]}
+      >
+        {colorName.replace('_', ' ').toUpperCase()}
+      </Text>
+    </TouchableOpacity>
   </View>
 ));
 
@@ -51,8 +104,7 @@ const CollapsibleSection = React.memo(({ title, children, isOpen, onToggle, them
 
       {isOpen && (
         <Animated.View
-          entering={FadeInUp.duration(300)}
-          layout={Layout.springify()}
+          entering={FadeIn.duration(180)}
           style={styles.sectionContent}
         >
           {children}
@@ -91,9 +143,12 @@ export default function SettingsScreen() {
     theme, mode, setMode, isDark, accent, setAccent, 
     apiKey, setApiKey, modelId, setModelId, 
     serverIp, setServerIp, upsModel, setUpsModel, 
-    upsTopology, setUpsTopology 
+    upsTopology, setUpsTopology, glowRaysEnabled, setGlowRaysEnabled 
   } = useTheme();
   const { t, i18n } = useTranslation();
+  const { isPro } = useSubscription();
+  const { data: upsData } = useUPSData(serverIp);
+  const detectedUpsModel = upsData?.workInfo?.deviceName?.trim() || upsModel;
   const insets = useSafeAreaInsets();
   const [showToast, setShowToast] = useState(false);
   const [showLangModal, setShowLangModal] = useState(false);
@@ -103,7 +158,8 @@ export default function SettingsScreen() {
     appearance: true,
     neural: false,
     network: false,
-    language: true
+    language: true,
+    faq: false,
   });
 
   const [localKey, setLocalKey] = useState(apiKey);
@@ -111,6 +167,74 @@ export default function SettingsScreen() {
   const [localIp, setLocalIp] = useState(serverIp);
   const [localUpsModel, setLocalUpsModel] = useState(upsModel);
   const [localUpsTopology, setLocalUpsTopology] = useState(upsTopology);
+  const [testStatus, setTestStatus] = useState<'idle' | 'testing' | 'success' | 'error'>('idle');
+  const [testMsg, setTestMsg] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [otaStatus, setOtaStatus] = useState<'idle' | 'checking' | 'uptodate' | 'error'>('idle');
+  const [otaMessage, setOtaMessage] = useState('');
+
+  const FIREWALL_CMD = 'netsh advfirewall firewall add rule name="UPS ViewPower" dir=in action=allow protocol=TCP localport=15178';
+
+  const handleTest = async () => {
+    if (!localIp.trim()) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setTestStatus('testing');
+    setTestMsg('');
+    const res = await testUPSConnection(localIp.trim());
+    if (res.success) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setTestStatus('success');
+      setTestMsg(res.portName ? res.portName : 'OK');
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setTestStatus('error');
+      setTestMsg(res.message);
+    }
+  };
+
+  const handleResetSetup = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await AsyncStorage.removeItem('HAS_COMPLETED_ONBOARDING');
+    router.replace('/onboarding');
+  };
+
+  const handleCheckOtaUpdate = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (__DEV__ || !Updates.isEnabled) {
+      setOtaStatus('error');
+      setOtaMessage(
+        i18n.language === 'tr'
+          ? 'OTA yalnızca production/preview build içinde çalışır'
+          : 'OTA updates only run in release/preview builds'
+      );
+      return;
+    }
+    setOtaStatus('checking');
+    setOtaMessage('');
+    try {
+      const check = await Updates.checkForUpdateAsync();
+      if (check.isAvailable) {
+        await Updates.fetchUpdateAsync();
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        await Updates.reloadAsync();
+      } else {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setOtaStatus('uptodate');
+        setOtaMessage(i18n.language === 'tr' ? 'Uygulama güncel' : 'App is up to date');
+      }
+    } catch (e: any) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setOtaStatus('error');
+      setOtaMessage(e?.message || (i18n.language === 'tr' ? 'Güncelleme kontrolü başarısız' : 'Update check failed'));
+    }
+  };
+
+  const handleCopyFirewall = async () => {
+    await Clipboard.setStringAsync(FIREWALL_CMD);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 3000);
+  };
 
   useEffect(() => {
     setLocalKey(apiKey);
@@ -137,8 +261,13 @@ export default function SettingsScreen() {
   }, []);
 
   const handleAccentChange = useCallback((color: AccentColor) => {
+    if (!isPro && !FREE_THEMES.includes(color)) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      router.push('/paywall');
+      return;
+    }
     setAccent(color);
-  }, [setAccent]);
+  }, [isPro, setAccent]);
 
   const saveConfig = () => {
     setApiKey(localKey);
@@ -158,12 +287,13 @@ export default function SettingsScreen() {
           colorName={name as AccentColor}
           values={values}
           isActive={accent === name}
+          isLocked={!isPro && !FREE_THEMES.includes(name as AccentColor)}
           onPress={handleAccentChange}
           isDark={isDark}
         />
       ))}
     </View>
-  ), [accent, handleAccentChange, isDark]);
+  ), [accent, handleAccentChange, isDark, isPro]);
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
@@ -182,6 +312,44 @@ export default function SettingsScreen() {
             </View>
           </View>
         </Animated.View>
+
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => router.push('/paywall')}
+          style={{ marginBottom: 16, borderRadius: 20, overflow: 'hidden' }}
+        >
+          <LinearGradient
+            colors={Palettes[accent].gradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 18,
+              paddingVertical: 14,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Crown size={20} color="#fff" />
+              <View>
+                <Text style={{ color: '#fff', fontFamily: 'Outfit_900Black', fontSize: 13, letterSpacing: 0.8 }}>
+                  {isPro
+                    ? 'UPS CONTROL PRO AKTİF'
+                    : i18n.language === 'tr' ? 'UPS CONTROL PRO’YA GEÇ' : 'UPGRADE TO PRO'}
+                </Text>
+                <Text style={{ color: 'rgba(255,255,255,0.8)', fontFamily: 'Outfit_500Medium', fontSize: 11 }}>
+                  {isPro
+                    ? i18n.language === 'tr' ? 'AI, Olay Geçmişi ve tüm temalar açık' : 'AI, Event Logs & all themes unlocked'
+                    : i18n.language === 'tr' ? 'AI Asistan, Olay Geçmişi ve 30+ tema kilidini aç' : 'Unlock AI Assistant, Event Logs & 30+ themes'}
+                </Text>
+              </View>
+            </View>
+            {!isPro && (
+              <ChevronRight size={18} color="#fff" />
+            )}
+          </LinearGradient>
+        </TouchableOpacity>
 
         <CollapsibleSection title={t('settings.sections.language')} isOpen={sections.language} onToggle={() => toggleSection('language')} theme={theme}>
           <GlowCard palette={Palettes[accent]} isDark={isDark} borderRadius={24}>
@@ -241,6 +409,28 @@ export default function SettingsScreen() {
               </GlowCard>
             </View>
           </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, paddingHorizontal: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={{ color: theme.colors.text.primary, fontFamily: 'Outfit_600SemiBold', fontSize: 13 }}>
+                {i18n.language === 'tr' ? 'Kart Çevre Işınları' : 'Card Border Glow Rays'}
+              </Text>
+              {!isPro && <Lock size={12} color={theme.colors.accent.primary} />}
+            </View>
+            <Switch
+              value={glowRaysEnabled}
+              onValueChange={(val) => {
+                if (val && !isPro) {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  router.push('/paywall');
+                  return;
+                }
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setGlowRaysEnabled(val);
+              }}
+              trackColor={{ false: theme.colors.border, true: theme.colors.accent.primary + '80' }}
+              thumbColor={glowRaysEnabled ? theme.colors.accent.primary : theme.colors.text.tertiary}
+            />
+          </View>
         </CollapsibleSection>
 
         <CollapsibleSection title={t('settings.sections.network')} isOpen={sections.network} onToggle={() => toggleSection('network')} theme={theme}>
@@ -272,7 +462,7 @@ export default function SettingsScreen() {
                     <TextInput
                       value={localUpsModel}
                       onChangeText={setLocalUpsModel}
-                      placeholder="CHAMP 1K 1/1"
+                      placeholder={detectedUpsModel || 'ONLINE UPS'}
                       placeholderTextColor="rgba(255,255,255,0.2)"
                       style={[styles.textInput, {
                         backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)',
@@ -304,64 +494,100 @@ export default function SettingsScreen() {
                 onPress={saveConfig}
                 style={[styles.saveButton, { backgroundColor: theme.colors.accent.primary }]}
               >
-                <Save size={16} color="#000" />
-                <Text style={[styles.saveButtonText, { color: theme.colors.text.inverse, fontFamily: 'Outfit_900Black' }]}>{t('settings.network.button')}</Text>
+                <Save size={16} color={getButtonTextColor(theme.colors.accent.primary)} />
+                <Text style={[styles.saveButtonText, { color: getButtonTextColor(theme.colors.accent.primary), fontFamily: 'Outfit_900Black' }]}>{t('settings.network.button')}</Text>
               </TouchableOpacity>
             </View>
           </GlowCard>
         </CollapsibleSection>
 
         <CollapsibleSection title={t('settings.sections.neural')} isOpen={sections.neural} onToggle={() => toggleSection('neural')} theme={theme}>
-          <GlowCard palette={Palettes[accent]} isDark={isDark} borderRadius={28}>
-            <View style={styles.aiConfigCard}>
-              <Text style={[styles.aiDescription, { color: theme.colors.text.tertiary, fontFamily: 'Outfit_500Medium' }]}>
-                {t('settings.neural.description')}
-              </Text>
+          <View style={{ gap: 12 }}>
+            <Text style={[styles.aiDescription, { color: theme.colors.text.tertiary, fontFamily: 'Outfit_500Medium', paddingHorizontal: 4 }]}>
+              {t('settings.neural.description')}
+            </Text>
+            <AIProviderSelector
+              onSaved={() => {
+                setShowToast(true);
+                setTimeout(() => setShowToast(false), 3000);
+              }}
+            />
+          </View>
+        </CollapsibleSection>
 
-              <View style={styles.inputRow}>
-                <View style={{ flex: 1.5, gap: 8 }}>
-                  <Text style={[styles.inputLabel, { color: theme.colors.accent.primary, fontFamily: 'Outfit_800ExtraBold' }]}>{t('settings.neural.key_label')}</Text>
-                  <TextInput
-                    value={localKey}
-                    onChangeText={setLocalKey}
-                    placeholder={t('settings.neural.key_placeholder')}
-                    placeholderTextColor="rgba(255,255,255,0.2)"
-                    secureTextEntry
-                    style={[styles.textInput, {
-                      backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)',
-                      borderColor: theme.colors.accent.primary + '30',
-                      color: theme.colors.text.primary,
-                      fontFamily: 'Outfit_600SemiBold'
-                    }]}
-                  />
-                </View>
-                <View style={{ flex: 1, gap: 8 }}>
-                  <Text style={[styles.inputLabel, { color: theme.colors.text.tertiary, fontFamily: 'Outfit_800ExtraBold' }]}>{t('settings.neural.model_label')}</Text>
-                  <TextInput
-                    value={localModel}
-                    onChangeText={setLocalModel}
-                    placeholder={t('settings.neural.model_placeholder')}
-                    placeholderTextColor="rgba(255,255,255,0.2)"
-                    style={[styles.textInput, {
-                      backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)',
-                      borderColor: theme.colors.border,
-                      color: theme.colors.text.primary,
-                      fontFamily: 'Outfit_600SemiBold'
-                    }]}
-                  />
-                </View>
-              </View>
-
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={saveConfig}
-                style={[styles.saveButton, { backgroundColor: theme.colors.accent.primary }]}
+        <CollapsibleSection
+          title={i18n.language === 'tr' ? 'SSS & KURULUM REHBERİ' : 'FAQ & SETUP GUIDE'}
+          isOpen={sections.faq}
+          onToggle={() => toggleSection('faq')}
+          theme={theme}
+        >
+          <View style={{ gap: 10 }}>
+            {(i18n.language === 'tr'
+              ? [
+                  {
+                    q: 'Bu uygulama hangi UPS cihazlarıyla uyumludur?',
+                    a: 'ViewPower uyumlu HTTP izleme protokolünü (varsayılan port 15178) kullanan masaüstü UPS servisleriyle uyumludur. Cihazınızın üreticisinden bağımsız olarak bu protokolü destekleyen modellerle (örn. FSP, Tunçmatik, Makelsan, Voltronic tabanlı UPS’ler) veri okuyabilir.',
+                  },
+                  {
+                    q: 'Nasıl kurulur ve bağlantı sağlanır?',
+                    a: '1) UPS’in USB veya seri kablosunu bilgisayarınıza bağlayın ve uyumlu izleme servisini (port 15178) çalıştırın.\n2) Telefonunuz ile bilgisayarınızı aynı yerel Wi-Fi ağına bağlayın.\n3) Bilgisayarda CMD açıp "ipconfig" yazarak yerel IPv4 adresini (örn. 192.168.1.50) alın ve Ağ Ayarları bölümüne girin.\n4) Bağlantı başarısız olursa PowerShell (Yönetici) üzerinden TCP 15178 portuna Windows Güvenlik Duvarı izni verin.',
+                  },
+                  {
+                    q: 'Yerel AI (Ollama / LM Studio) nasıl bağlanır?',
+                    a: 'Ollama Local ve LM Studio ücretsiz olarak yerel ağda çalışır. Telefonun bilgisayarınızdaki modele ulaşabilmesi için bilgisayarda ağ dinlemeyi açmanız gerekir (Ollama için OLLAMA_HOST=0.0.0.0, LM Studio için "Serve on Local Network"). Ardından sunucu adresine http://BILGISAYAR_IP:11434 (veya :1234) yazın.',
+                  },
+                  {
+                    q: 'Ücretsiz ve Pro Plan Farkı / Abonelik & Satın Alma',
+                    a: 'Ücretsiz sürümde canlı UPS izleme, donanım/tanılama ekranları, varsayılan temalar ve yerel AI (Ollama Local, LM Studio) dahildir. Pro planı; Olay Kayıtları Geçmişi, 30+ özel tema, Kart Çevre Işınları ve Bulut AI sağlayıcılarını (kendi API anahtarınızla Groq, Gemini, Claude, OpenAI, xAI, DeepSeek, OpenRouter, Ollama Cloud) açar.\n• Ödeme ve iptal işlemleri Google Play / App Store hesabınız üzerinden yönetilir.\n• Abonelikler dönem bitiminden en az 24 saat önce iptal edilmezse yenilenir; istediğiniz zaman mağaza ayarlarından iptal edebilirsiniz.\n• Cihaz değişikliğinde Pro ekranındaki "Satın Alımları Geri Yükle" ile erişiminizi geri alabilirsiniz.',
+                  },
+                  {
+                    q: 'Veri Gizliliği ve Telif / Marka Bildirimi',
+                    a: 'Tüm donanım verileri yalnızca yerel ağınız içinde okunur; AI analizlerinde ise yalnızca seçtiğiniz sağlayıcıya (yerel veya kendi API anahtarınızla bulut) gönderilir. Bu uygulama bağımsız bir üçüncü taraf istemcidir; ViewPower veya adı geçen herhangi bir UPS/yazılım üreticisiyle resmi bir bağı, ortaklığı veya onayı yoktur. Tüm ticari markalar ilgili sahiplerine aittir.',
+                  },
+                ]
+              : [
+                  {
+                    q: 'Which UPS devices are supported?',
+                    a: 'This app is compatible with desktop UPS monitoring services exposing the ViewPower-compatible HTTP protocol (default port 15178), including Voltronic / Megatec-Q1 based UPS units from various manufacturers.',
+                  },
+                  {
+                    q: 'How do I set up the connection?',
+                    a: '1) Connect your UPS to your PC via USB/serial and ensure the compatible monitoring service is running on port 15178.\n2) Connect your phone and PC to the same local Wi-Fi network.\n3) Run "ipconfig" in Windows CMD to find your PC local IPv4 address (e.g. 192.168.1.50) and enter it under Network Settings.\n4) If blocked, allow inbound TCP port 15178 in Windows Firewall (see the copyable command under Connection Test).',
+                  },
+                  {
+                    q: 'How do Local AI (Ollama / LM Studio) providers work?',
+                    a: 'Ollama Local and LM Studio are free to use on your LAN. Enable network binding on your PC (OLLAMA_HOST=0.0.0.0 for Ollama, or "Serve on Local Network" in LM Studio) and enter http://PC_IP:11434 (or :1234) as the endpoint URL.',
+                  },
+                  {
+                    q: 'Free vs Pro / Subscriptions & Purchases',
+                    a: 'The free tier includes live UPS telemetry, hardware & diagnostics panels, default themes, and Local AI (Ollama Local, LM Studio). Pro unlocks Event Logs History, 30+ custom themes, Card Glow Rays, and Cloud AI providers (BYOK: Groq, Gemini, Claude, OpenAI, xAI, DeepSeek, OpenRouter, Ollama Cloud using your own API key).\n• Billing and cancellations are handled securely by Google Play / App Store.\n• Subscriptions auto-renew unless cancelled at least 24 hours before the end of the current period.\n• Use "Restore Purchases" on the Pro screen if you reinstall or switch devices.',
+                  },
+                  {
+                    q: 'Privacy & Trademark Disclaimer',
+                    a: 'Hardware telemetry stays on your local network and is only sent to the AI provider you explicitly configure. This application is an independent third-party companion client and is not affiliated with, endorsed by, or sponsored by ViewPower or any UPS manufacturer. All trademarks belong to their respective owners.',
+                  },
+                ]
+            ).map((item, idx) => (
+              <View
+                key={idx}
+                style={{
+                  backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)',
+                  borderColor: theme.colors.border,
+                  borderWidth: 1,
+                  borderRadius: 18,
+                  padding: 16,
+                  gap: 6,
+                }}
               >
-                <Save size={16} color={theme.colors.text.inverse} />
-                <Text style={[styles.saveButtonText, { color: theme.colors.text.inverse, fontFamily: 'Outfit_900Black' }]}>{t('settings.neural.button')}</Text>
-              </TouchableOpacity>
-            </View>
-          </GlowCard>
+                <Text style={{ color: theme.colors.accent.primary, fontFamily: 'Outfit_800ExtraBold', fontSize: 13 }}>
+                  {item.q}
+                </Text>
+                <Text style={{ color: theme.colors.text.secondary, fontFamily: 'Outfit_500Medium', fontSize: 12, lineHeight: 18 }}>
+                  {item.a}
+                </Text>
+              </View>
+            ))}
+          </View>
         </CollapsibleSection>
 
         {/* System Info Panel */}
@@ -381,6 +607,61 @@ export default function SettingsScreen() {
             </View>
           </GlowCard>
         </Animated.View>
+
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={handleCheckOtaUpdate}
+          disabled={otaStatus === 'checking'}
+          style={[
+            styles.otaButton,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.accent.primary + '40',
+            },
+          ]}
+        >
+          {otaStatus === 'checking' ? (
+            <ActivityIndicator size="small" color={theme.colors.accent.primary} />
+          ) : (
+            <Wifi size={16} color={theme.colors.accent.primary} />
+          )}
+          <Text style={[styles.otaButtonText, { color: theme.colors.accent.primary, fontFamily: 'Outfit_800ExtraBold' }]}>
+            {otaStatus === 'checking'
+              ? i18n.language === 'tr' ? 'GÜNCELLEME KONTROL EDİLİYOR...' : 'CHECKING FOR UPDATES...'
+              : i18n.language === 'tr' ? 'OTA GÜNCELLEMELERİ KONTROL ET' : 'CHECK FOR OTA UPDATES'}
+          </Text>
+        </TouchableOpacity>
+        {otaMessage ? (
+          <Text
+            style={{
+              textAlign: 'center',
+              fontSize: 11,
+              fontFamily: 'Outfit_600SemiBold',
+              color: otaStatus === 'uptodate' ? '#10b981' : theme.colors.text.tertiary,
+              marginBottom: 14,
+              marginTop: -8,
+            }}
+          >
+            {otaMessage}
+          </Text>
+        ) : null}
+
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={handleResetSetup}
+          style={[
+            styles.resetButton,
+            {
+              backgroundColor: isDark ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.06)',
+              borderColor: 'rgba(239, 68, 68, 0.3)',
+            },
+          ]}
+        >
+          <RotateCcw size={16} color="#EF4444" />
+          <Text style={[styles.resetButtonText, { fontFamily: 'Outfit_800ExtraBold' }]}>
+            {i18n.language === 'tr' ? 'KURULUMU SIFIRLA' : 'RESET SETUP'}
+          </Text>
+        </TouchableOpacity>
       </ScrollView>
 
       {/* Persistent Alert Layer */}
@@ -440,7 +721,7 @@ export default function SettingsScreen() {
                   </View>
                   {i18n.language === lang.id && (
                     <View style={[styles.checkCircle, { backgroundColor: theme.colors.accent.primary }]}>
-                      <Check size={12} color="#000" />
+                      <Check size={12} color={getButtonTextColor(theme.colors.accent.primary)} />
                     </View>
                   )}
                 </TouchableOpacity>
@@ -461,6 +742,35 @@ const styles = StyleSheet.create({
   headerIcon: { width: 36, height: 36, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
   headerTitle: { fontSize: 22, letterSpacing: -0.5 },
   headerSubtitle: { fontSize: 10, letterSpacing: 1.5, marginTop: 2 },
+  resetButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 15,
+    borderRadius: 18,
+    borderWidth: 1,
+    marginBottom: 16,
+  },
+  resetButtonText: {
+    color: '#EF4444',
+    fontSize: 12,
+    letterSpacing: 1.2,
+  },
+  otaButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 15,
+    borderRadius: 18,
+    borderWidth: 1,
+    marginBottom: 12,
+  },
+  otaButtonText: {
+    fontSize: 12,
+    letterSpacing: 1.1,
+  },
   section: { marginBottom: 16 },
   sectionHeader: {
     flexDirection: 'row',
@@ -493,6 +803,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   paletteCircle: { width: 24, height: 24, borderRadius: 12 },
+  paletteLockBadge: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   paletteLabel: { fontSize: 9, letterSpacing: 0.5 },
   themeGrid: { flexDirection: 'row', gap: 12 },
   themeOption: { flex: 1, height: 80, borderRadius: 20, padding: 12, alignItems: 'center', justifyContent: 'center', gap: 10, borderWidth: 1 },

@@ -1,13 +1,17 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { StyleSheet, View, Text, ScrollView, Dimensions, ActivityIndicator, Platform } from 'react-native';
+import { StyleSheet, View, Text, ScrollView, Dimensions, ActivityIndicator, Platform, TouchableOpacity } from 'react-native';
+import { router } from 'expo-router';
+import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Power, Activity, Fan, Layers, Clock, Shield, Cpu, Terminal, Battery, Zap, Thermometer } from 'lucide-react-native';
+import { Power, Activity, Fan, Layers, Clock, Shield, Cpu, Terminal, Battery, Zap, Thermometer, WifiOff, Copy, Check, RefreshCw, Settings as SettingsIcon, AlertTriangle } from 'lucide-react-native';
 import { useUPSData } from '../../services/upsService';
 import { useTranslation } from 'react-i18next';
 import Animated, {
    FadeIn,
    FadeInUp,
+   FadeInDown,
    useSharedValue,
    useAnimatedStyle,
    withTiming,
@@ -227,22 +231,183 @@ const PulseBadge = ({ color }: { color: string }) => {
    return <Animated.View style={[styles.statusPulse, { backgroundColor: color }, animatedStyle]} />;
 };
 
+const FIREWALL_CMD = 'netsh advfirewall firewall add rule name="UPS ViewPower" dir=in action=allow protocol=TCP localport=15178';
+
 export default function MonitorScreen() {
-   const { theme, isDark, palette, apiKey, modelId, serverIp } = useTheme();
+   const { theme, isDark, palette, apiKey, modelId, serverIp, upsModel, setUpsModel } = useTheme();
    const { t } = useTranslation();
-   const { data, isLoading } = useUPSData(serverIp);
+   const { data, isLoading, isError, error, refetch, isFetching } = useUPSData(serverIp);
    const [time, setTime] = useState(new Date());
+   const [bypassError, setBypassError] = useState(false);
+   const [copied, setCopied] = useState(false);
    const insets = useSafeAreaInsets();
+
+   useEffect(() => {
+      const devName = data?.workInfo?.deviceName?.trim();
+      if (devName && devName !== upsModel) {
+         setUpsModel(devName);
+      }
+   }, [data?.workInfo?.deviceName, upsModel, setUpsModel]);
 
    useEffect(() => {
       const timer = setInterval(() => setTime(new Date()), 1000);
       return () => clearInterval(timer);
    }, []);
 
-   if (isLoading) {
+   const handleCopyCommand = async () => {
+      await Clipboard.setStringAsync(FIREWALL_CMD);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 3000);
+   };
+
+   if (isLoading && !data) {
       return (
          <View style={[styles.center, { backgroundColor: theme.colors.background }]}>
             <ActivityIndicator color={palette.primary} size="large" />
+            <Text style={{ marginTop: 16, fontFamily: 'Outfit_600SemiBold', color: theme.colors.text.tertiary, fontSize: 13 }}>
+               UPS-CORE Bağlanıyor... ({serverIp}:15178)
+            </Text>
+         </View>
+      );
+   }
+
+   // Full Connection Failure / Instructions Screen (when initial load fails)
+   if (!data && isError && !bypassError) {
+      return (
+         <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+            <ScrollView
+               contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 40 }]}
+               showsVerticalScrollIndicator={false}
+            >
+               <Animated.View entering={FadeInDown.duration(600)} style={styles.errorContainer}>
+                  <View style={[styles.errorIconBox, { backgroundColor: 'rgba(239, 68, 68, 0.1)' }]}>
+                     <WifiOff size={40} color="#ef4444" strokeWidth={2.2} />
+                  </View>
+
+                  <Text style={[styles.errorTitle, { color: theme.colors.text.primary }]}>
+                     {t('dashboard.connection_error.title')}
+                  </Text>
+
+                  <View style={styles.errorBadgeRow}>
+                     <View style={[styles.badgeItem, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }]}>
+                        <Text style={[styles.badgeLabel, { color: theme.colors.text.tertiary }]}>
+                           {t('dashboard.connection_error.target')}
+                        </Text>
+                        <Text style={[styles.badgeValue, { color: palette.primary }]}>
+                           http://{serverIp}:15178
+                        </Text>
+                     </View>
+                  </View>
+
+                  <Text style={styles.errorReasonText}>
+                     {t('dashboard.connection_error.reason')}
+                  </Text>
+
+                  {/* Step-by-Step Troubleshooting Card */}
+                  <View style={[styles.guideCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)', borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }]}>
+                     <Text style={[styles.guideHeader, { color: palette.primary }]}>
+                        📋 {t('dashboard.connection_error.guide_title')}
+                     </Text>
+
+                     <View style={styles.stepItem}>
+                        <Text style={[styles.stepItemTitle, { color: theme.colors.text.primary }]}>
+                           1. {t('dashboard.connection_error.step1_title')}
+                        </Text>
+                        <Text style={[styles.stepItemDesc, { color: theme.colors.text.secondary }]}>
+                           {t('dashboard.connection_error.step1_desc')}
+                        </Text>
+                     </View>
+
+                     <View style={styles.stepItem}>
+                        <Text style={[styles.stepItemTitle, { color: theme.colors.text.primary }]}>
+                           2. {t('dashboard.connection_error.step2_title')}
+                        </Text>
+                        <Text style={[styles.stepItemDesc, { color: theme.colors.text.secondary }]}>
+                           {t('dashboard.connection_error.step2_desc')}
+                        </Text>
+                     </View>
+
+                     <View style={styles.stepItem}>
+                        <Text style={[styles.stepItemTitle, { color: '#ef4444' }]}>
+                           3. {t('dashboard.connection_error.step3_title')}
+                        </Text>
+                        <Text style={[styles.stepItemDesc, { color: theme.colors.text.secondary }]}>
+                           {t('dashboard.connection_error.step3_desc')}
+                        </Text>
+                        
+                        <View style={styles.codeSnippetBox}>
+                           <Text style={styles.codeSnippetText} numberOfLines={2} ellipsizeMode="middle">
+                              {FIREWALL_CMD}
+                           </Text>
+                        </View>
+
+                        <TouchableOpacity
+                           activeOpacity={0.8}
+                           onPress={handleCopyCommand}
+                           style={[styles.copyCmdButton, { backgroundColor: copied ? '#10b981' : palette.primary }]}
+                        >
+                           {copied ? <Check size={14} color="#fff" /> : <Copy size={14} color="#fff" />}
+                           <Text style={styles.copyCmdButtonText}>
+                              {copied ? t('dashboard.connection_error.copied') : t('dashboard.connection_error.copy_command')}
+                           </Text>
+                        </TouchableOpacity>
+                     </View>
+
+                     <View style={styles.stepItem}>
+                        <Text style={[styles.stepItemTitle, { color: theme.colors.text.primary }]}>
+                           4. {t('dashboard.connection_error.step4_title')}
+                        </Text>
+                        <Text style={[styles.stepItemDesc, { color: theme.colors.text.secondary }]}>
+                           {t('dashboard.connection_error.step4_desc')}
+                        </Text>
+                     </View>
+                  </View>
+
+                  {/* Actions */}
+                  <View style={styles.actionButtonGroup}>
+                     <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => {
+                           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                           refetch();
+                        }}
+                        disabled={isFetching}
+                        style={[styles.mainRetryButton, { backgroundColor: palette.primary }]}
+                     >
+                        {isFetching ? (
+                           <ActivityIndicator size="small" color="#fff" />
+                        ) : (
+                           <RefreshCw size={18} color="#fff" />
+                        )}
+                        <Text style={styles.mainRetryButtonText}>
+                           {t('dashboard.connection_error.retry_button')}
+                        </Text>
+                     </TouchableOpacity>
+
+                     <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => router.push('/(tabs)/settings')}
+                        style={[styles.secondaryButton, { borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.15)' }]}
+                     >
+                        <SettingsIcon size={16} color={theme.colors.text.primary} />
+                        <Text style={[styles.secondaryButtonText, { color: theme.colors.text.primary }]}>
+                           {t('dashboard.connection_error.change_ip')}
+                        </Text>
+                     </TouchableOpacity>
+
+                     <TouchableOpacity
+                        activeOpacity={0.7}
+                        onPress={() => setBypassError(true)}
+                        style={styles.bypassLink}
+                     >
+                        <Text style={[styles.bypassLinkText, { color: theme.colors.text.tertiary }]}>
+                           {t('dashboard.connection_error.view_cached')}
+                        </Text>
+                     </TouchableOpacity>
+                  </View>
+               </Animated.View>
+            </ScrollView>
          </View>
       );
    }
@@ -264,12 +429,12 @@ export default function MonitorScreen() {
             <Animated.View entering={FadeIn} style={styles.header}>
                <View>
                   <View style={styles.statusBadge}>
-                     <PulseBadge color={isOnline ? palette.primary : '#ef4444'} />
-                     <Text style={[styles.statusText, { color: isOnline ? palette.primary : '#ef4444', fontFamily: 'Outfit_900Black' }]}>
+                     <PulseBadge color={isOnline ? palette.primary : '#F59E0B'} />
+                     <Text style={[styles.statusText, { color: isOnline ? palette.primary : '#F59E0B', fontFamily: 'Outfit_900Black' }]}>
                         {isOnline ? 'SYSTEM ONLINE' : 'SYSTEM OFFLINE'}
                      </Text>
                   </View>
-                  <Text style={[styles.title, { color: theme.colors.text.primary, fontFamily: 'Outfit_800ExtraBold' }]}>UPS-CORE X1</Text>
+                  <Text style={[styles.title, { color: theme.colors.text.primary, fontFamily: 'Outfit_800ExtraBold' }]}>UPS CONTROL</Text>
                </View>
                <View style={[styles.timeBox, { backgroundColor: isDark ? 'rgba(15, 23, 42, 0.6)' : '#fff', borderColor: palette.primary + '20' }]}>
                   <Text style={[styles.timeText, { color: theme.colors.text.primary, fontFamily: 'Outfit_700Bold' }]}>
@@ -277,6 +442,27 @@ export default function MonitorScreen() {
                   </Text>
                </View>
             </Animated.View>
+
+            {isError && (
+               <Animated.View entering={FadeInDown} style={styles.warningBanner}>
+                  <WifiOff size={14} color="#f59e0b" />
+                  <Text style={styles.warningBannerText}>
+                     {t('dashboard.connection_error.banner_warning')}
+                  </Text>
+                  <TouchableOpacity 
+                     onPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        refetch();
+                     }}
+                     style={styles.bannerRetryBtn}
+                  >
+                     <RefreshCw size={12} color="#f59e0b" />
+                     <Text style={styles.bannerRetryText}>
+                        {t('dashboard.connection_error.banner_reconnect')}
+                     </Text>
+                  </TouchableOpacity>
+               </Animated.View>
+            )}
 
             {/* 1. BATTERY STATION */}
             <Animated.View entering={FadeInUp.delay(100)} style={styles.sectionMargin}>
@@ -369,4 +555,184 @@ const styles = StyleSheet.create({
    techBar: { height: 4, borderRadius: 2, overflow: 'hidden' },
    techBarFill: { height: '100%', borderRadius: 2 },
    center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+   errorContainer: {
+      alignItems: 'center',
+      paddingHorizontal: 12,
+   },
+   errorIconBox: {
+      width: 80,
+      height: 80,
+      borderRadius: 24,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: 16,
+   },
+   errorTitle: {
+      fontFamily: 'Outfit_800ExtraBold',
+      fontSize: 22,
+      letterSpacing: -0.5,
+      textAlign: 'center',
+      marginBottom: 12,
+   },
+   errorBadgeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      marginBottom: 8,
+   },
+   badgeItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 10,
+   },
+   badgeLabel: {
+      fontFamily: 'Outfit_700Bold',
+      fontSize: 10,
+      letterSpacing: 1,
+   },
+   badgeValue: {
+      fontFamily: 'SpaceMono',
+      fontSize: 11,
+   },
+   errorReasonText: {
+      fontFamily: 'Outfit_500Medium',
+      fontSize: 12,
+      color: '#ef4444',
+      marginBottom: 20,
+      textAlign: 'center',
+   },
+   guideCard: {
+      width: '100%',
+      borderRadius: 20,
+      padding: 18,
+      borderWidth: 1,
+      marginBottom: 24,
+   },
+   guideHeader: {
+      fontFamily: 'Outfit_800ExtraBold',
+      fontSize: 13,
+      letterSpacing: 1,
+      textTransform: 'uppercase',
+      marginBottom: 16,
+   },
+   stepItem: {
+      marginBottom: 16,
+   },
+   stepItemTitle: {
+      fontFamily: 'Outfit_700Bold',
+      fontSize: 13,
+      marginBottom: 4,
+   },
+   stepItemDesc: {
+      fontFamily: 'Outfit_400Regular',
+      fontSize: 12,
+      lineHeight: 18,
+   },
+   codeSnippetBox: {
+      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      padding: 10,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.1)',
+      marginTop: 8,
+      marginBottom: 8,
+   },
+   codeSnippetText: {
+      fontFamily: 'SpaceMono',
+      fontSize: 10,
+      color: '#38bdf8',
+      lineHeight: 14,
+   },
+   copyCmdButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      height: 38,
+      borderRadius: 10,
+   },
+   copyCmdButtonText: {
+      fontFamily: 'Outfit_800ExtraBold',
+      fontSize: 11,
+      color: '#fff',
+      letterSpacing: 0.5,
+   },
+   actionButtonGroup: {
+      width: '100%',
+      gap: 12,
+   },
+   mainRetryButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      height: 56,
+      borderRadius: 18,
+   },
+   mainRetryButtonText: {
+      fontFamily: 'Outfit_900Black',
+      fontSize: 14,
+      color: '#fff',
+      letterSpacing: 1,
+      textTransform: 'uppercase',
+   },
+   secondaryButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      height: 50,
+      borderRadius: 16,
+      borderWidth: 1,
+   },
+   secondaryButtonText: {
+      fontFamily: 'Outfit_700Bold',
+      fontSize: 13,
+      letterSpacing: 0.5,
+   },
+   bypassLink: {
+      alignItems: 'center',
+      paddingVertical: 8,
+   },
+   bypassLinkText: {
+      fontFamily: 'Outfit_600SemiBold',
+      fontSize: 12,
+      textDecorationLine: 'underline',
+   },
+   warningBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: 'rgba(245, 158, 11, 0.12)',
+      borderColor: 'rgba(245, 158, 11, 0.3)',
+      borderWidth: 1,
+      borderRadius: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      marginBottom: 16,
+      gap: 8,
+   },
+   warningBannerText: {
+      flex: 1,
+      fontFamily: 'Outfit_600SemiBold',
+      fontSize: 11,
+      color: '#f59e0b',
+   },
+   bannerRetryBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 6,
+      backgroundColor: 'rgba(245, 158, 11, 0.2)',
+   },
+   bannerRetryText: {
+      fontFamily: 'Outfit_700Bold',
+      fontSize: 10,
+      color: '#f59e0b',
+   },
 });

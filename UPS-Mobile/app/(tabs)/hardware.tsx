@@ -56,7 +56,9 @@ export default function HardwareScreen() {
             </View>
             <View>
               <Text style={[styles.headerTitle, { color: theme.colors.text.primary, fontFamily: 'Outfit_800ExtraBold' }]}>{t('hardware.header')}</Text>
-              <Text style={[styles.headerSubtitle, { color: theme.colors.text.tertiary, fontFamily: 'Outfit_600SemiBold' }]}>{t('hardware.subtitle')}</Text>
+              <Text style={[styles.headerSubtitle, { color: theme.colors.text.tertiary, fontFamily: 'Outfit_600SemiBold' }]}>
+                {upsModel ? `${upsModel.toUpperCase()} • ${upsTopology.toUpperCase()}` : t('hardware.subtitle')}
+              </Text>
             </View>
           </View>
         </Animated.View>
@@ -91,7 +93,7 @@ export default function HardwareScreen() {
               </View>
 
               <View style={styles.checkLabelsRow}>
-                <HardwareCheckLabel text={t('hardware.labels.champ')} isDark={isDark} palette={palette} />
+                <HardwareCheckLabel text={upsModel || t('hardware.labels.champ')} isDark={isDark} palette={palette} />
                 <HardwareCheckLabel text={t('hardware.labels.online')} isDark={isDark} palette={palette} />
               </View>
             </View>

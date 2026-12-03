@@ -2,14 +2,17 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useFonts, Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold, Outfit_900Black } from '@expo-google-fonts/outfit';
 import { Stack, router, useRootNavigationState } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import * as Updates from 'expo-updates';
 import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View } from 'react-native';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import '../services/i18n';
 import { ThemeProvider } from '../contexts/ThemeContext';
+import { SubscriptionProvider } from '../contexts/SubscriptionContext';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -64,6 +67,25 @@ export default function RootLayout() {
     checkOnboarding();
   }, []);
 
+  // Silent background OTA update check in release builds
+  useEffect(() => {
+    if (__DEV__ || !Updates.isEnabled) return;
+    let active = true;
+    (async () => {
+      try {
+        const update = await Updates.checkForUpdateAsync();
+        if (active && update.isAvailable) {
+          await Updates.fetchUpdateAsync();
+        }
+      } catch (e) {
+        console.log('OTA check skipped:', e);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (!navigationState?.key || !loaded || !onboardingChecked) return;
 
@@ -91,14 +113,20 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
-          <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
-        </Stack>
-      </ThemeProvider>
-    </QueryClientProvider>
+    <KeyboardProvider>
+      <QueryClientProvider client={queryClient}>
+        <SubscriptionProvider>
+          <ThemeProvider>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+              <Stack.Screen name="chat" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
+            </Stack>
+          </ThemeProvider>
+        </SubscriptionProvider>
+      </QueryClientProvider>
+    </KeyboardProvider>
   );
 }

@@ -1,8 +1,10 @@
 import React from 'react';
-import { StyleSheet, View, Text, ScrollView, Dimensions, ActivityIndicator } from 'react-native';
-import { History, ShieldCheck, Activity, AlertTriangle, Info, Clock } from 'lucide-react-native';
+import { StyleSheet, View, Text, ScrollView, Dimensions, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { History, ShieldCheck, Activity, AlertTriangle, Info, Clock, Crown } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useSubscription } from '../../contexts/SubscriptionContext';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlowCard } from '../../components/GlowCard';
 import { useTranslation } from 'react-i18next';
@@ -47,7 +49,8 @@ const LogItem = ({ date, time, title, subtitle, status = "INFO", isDark, palette
 
 export default function LogsScreen() {
   const { theme, isDark, palette, serverIp } = useTheme();
-  const { t } = useTranslation();
+  const { isPro } = useSubscription();
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const { data: logs, isLoading, isError } = useUPSLogs(serverIp);
 
@@ -117,7 +120,32 @@ export default function LogsScreen() {
            </View>
            
            <View style={styles.logsContainer}>
-              {isLoading ? (
+              {!isPro ? (
+                <GlowCard palette={palette} isDark={isDark} borderRadius={24}>
+                  <View style={{ padding: 28, alignItems: 'center', gap: 12 }}>
+                    <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: palette.primary + '1A', justifyContent: 'center', alignItems: 'center' }}>
+                      <Crown size={26} color={palette.primary} />
+                    </View>
+                    <Text style={{ color: theme.colors.text.primary, fontFamily: 'Outfit_800ExtraBold', fontSize: 16, textAlign: 'center' }}>
+                      {i18n.language === 'tr' ? 'Olay Kayıtları Pro Özelliğidir' : 'Event Logs Require Pro'}
+                    </Text>
+                    <Text style={{ color: theme.colors.text.tertiary, fontFamily: 'Outfit_500Medium', fontSize: 12, textAlign: 'center', lineHeight: 18 }}>
+                      {i18n.language === 'tr'
+                        ? 'Kesinti, voltaj dalgalanması ve tüm geçmiş sistem olaylarını görmek için Pro’ya geçin.'
+                        : 'Upgrade to Pro to inspect grid outages, voltage anomalies, and full event history.'}
+                    </Text>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => router.push('/paywall')}
+                      style={{ marginTop: 6, backgroundColor: palette.primary, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 14 }}
+                    >
+                      <Text style={{ color: '#fff', fontFamily: 'Outfit_900Black', fontSize: 12, letterSpacing: 1 }}>
+                        {i18n.language === 'tr' ? 'PRO’YA GEÇ' : 'UPGRADE TO PRO'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </GlowCard>
+              ) : isLoading ? (
                 <View style={styles.loadingBox}>
                   <ActivityIndicator size="small" color={palette.primary} />
                   <Text style={[styles.loadingText, { color: theme.colors.text.tertiary, fontFamily: 'Outfit_600SemiBold' }]}>UPLINKING TO HARDWARE...</Text>

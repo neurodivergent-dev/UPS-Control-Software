@@ -83,6 +83,27 @@
       "system_flow": "System Flow",
       "thermal_core": "Thermal Core",
       "active_load": "Active Load"
+    },
+    "connection_error": {
+      "title": "CANNOT CONNECT TO UPS SERVER",
+      "target": "TARGET SERVER:",
+      "reason": "Network Error / Connection Timeout (Port 15178)",
+      "guide_title": "How to Fix (Step-by-Step)",
+      "step1_title": "Same Wi-Fi Network",
+      "step1_desc": "Your phone and the PC running ViewPower must be on the same local Wi-Fi.",
+      "step2_title": "ViewPower Running?",
+      "step2_desc": "Make sure ViewPower software is active and running in the background on your PC.",
+      "step3_title": "Windows Firewall Rule (Most Common)",
+      "step3_desc": "Windows Defender blocks port 15178 by default. Run this in PowerShell (Admin) on your PC:",
+      "step4_title": "Verify IP Address",
+      "step4_desc": "Your PC's IP address might have changed. Verify with 'ipconfig' in CMD.",
+      "copy_command": "COPY FIREWALL COMMAND",
+      "copied": "COMMAND COPIED TO CLIPBOARD!",
+      "retry_button": "RETRY CONNECTION",
+      "change_ip": "CHANGE IP ADDRESS",
+      "view_cached": "View Offline Dashboard",
+      "banner_warning": "UPS Disconnected — Showing Last Cached Data",
+      "banner_reconnect": "Reconnect"
     }
   },
   "logs": {
@@ -104,7 +125,7 @@
   },
   "hardware": {
     "header": "GRID HARDWARE",
-    "subtitle": "FSP CHAMP 1KVA ONLINE SERIES",
+    "subtitle": "ONLINE UPS SERIES",
     "info": {
       "model": "Model Identity",
       "topology": "Grid Topology",
@@ -123,7 +144,7 @@
       "sync_value": "{{percent}}% SYNC"
     },
     "labels": {
-      "champ": "1KVA_CHAMP",
+      "champ": "UPS_UNIT",
       "online": "ONLINE_UPS"
     }
   },
@@ -196,7 +217,7 @@
   },
   "onboarding": {
     "welcome": {
-      "title": "UPS CORE INTELLIGENCE",
+      "title": "UPS Control: Power Monitor",
       "subtitle": "SECURE INTERFACE V3.1",
       "description": "Initialize connection to the industrial power grid. Monitor, analyze, and protect your hardware with AI-enhanced precision."
     },
@@ -206,14 +227,25 @@
     },
     "neural": {
       "title": "NEURAL LINK",
-      "description": "Connect Groq AI for deep hardware diagnostics. Your UPS now speaks technical logic, explaining every grid anomaly."
+      "description": "Connect Groq, Gemini, Claude, OpenAI, or local Ollama for deep hardware diagnostics. Your UPS speaks technical logic, explaining every grid anomaly."
     },
     "setup": {
       "title": "CORE UPLINK",
-      "description": "Configure the target server address and establish neural link credentials.",
+      "description": "Configure the target server address and choose your AI provider.",
       "server_label": "SERVER IP ADDRESS",
-      "api_label": "GROQ API KEY (OPTIONAL)",
-      "button": "INITIALIZE SYSTEM"
+      "api_label": "AI PROVIDER & API KEY (OPTIONAL)",
+      "button": "INITIALIZE SYSTEM",
+      "server_hint": "Local IP of your PC running ViewPower. Run 'ipconfig' in CMD to find it.",
+      "test_button": "TEST CONNECTION",
+      "testing": "TESTING...",
+      "test_success": "CONNECTION SUCCESSFUL! UPS DETECTED",
+      "test_failed": "CONNECTION FAILED",
+      "test_failed_desc": "Unable to reach port 15178. Windows Firewall might be blocking incoming traffic.",
+      "firewall_title": "Windows Firewall Permission (Critical)",
+      "firewall_desc": "Windows blocks mobile devices from reaching port 15178 by default. Run this command in PowerShell (Admin) on your PC:",
+      "copy_command": "COPY COMMAND",
+      "copied": "COMMAND COPIED!",
+      "proceed_anyway": "Skip for now & Continue"
     },
     "buttons": {
       "next": "PROCEED",
