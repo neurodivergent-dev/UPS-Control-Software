@@ -1,0 +1,19 @@
+# EAS Build upload ignore (Git root)
+.git
+**/node_modules/
+**/android/
+**/ios/
+**/.expo/
+**/dist/
+**/web-build/
+**/*.orig.*
+**/*.jks
+**/*.p8
+**/*.p12
+**/*.key
+**/*.mobileprovision
+**/.env
+**/.env*.local
+**/*.tsbuildinfo
+ups.war
+scc.exe
