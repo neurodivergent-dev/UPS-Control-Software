@@ -2,7 +2,6 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useFonts, Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold, Outfit_900Black } from '@expo-google-fonts/outfit';
 import { Stack, router, useRootNavigationState } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import * as Updates from 'expo-updates';
 import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -65,25 +64,6 @@ export default function RootLayout() {
       }
     }
     checkOnboarding();
-  }, []);
-
-  // Silent background OTA update check in release builds
-  useEffect(() => {
-    if (__DEV__ || !Updates.isEnabled) return;
-    let active = true;
-    (async () => {
-      try {
-        const update = await Updates.checkForUpdateAsync();
-        if (active && update.isAvailable) {
-          await Updates.fetchUpdateAsync();
-        }
-      } catch (e) {
-        console.log('OTA check skipped:', e);
-      }
-    })();
-    return () => {
-      active = false;
-    };
   }, []);
 
   useEffect(() => {

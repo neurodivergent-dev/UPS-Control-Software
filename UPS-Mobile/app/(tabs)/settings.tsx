@@ -4,7 +4,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import * as Linking from 'expo-linking';
-import * as Updates from 'expo-updates';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { testUPSConnection, useUPSData } from '../../services/upsService';
@@ -171,8 +170,6 @@ export default function SettingsScreen() {
   const [testStatus, setTestStatus] = useState<'idle' | 'testing' | 'success' | 'error'>('idle');
   const [testMsg, setTestMsg] = useState('');
   const [copied, setCopied] = useState(false);
-  const [otaStatus, setOtaStatus] = useState<'idle' | 'checking' | 'uptodate' | 'error'>('idle');
-  const [otaMessage, setOtaMessage] = useState('');
 
   const FIREWALL_CMD = 'netsh advfirewall firewall add rule name="UPS ViewPower" dir=in action=allow protocol=TCP localport=15178';
 
@@ -197,37 +194,6 @@ export default function SettingsScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     await AsyncStorage.removeItem('HAS_COMPLETED_ONBOARDING');
     router.replace('/onboarding');
-  };
-
-  const handleCheckOtaUpdate = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (__DEV__ || !Updates.isEnabled) {
-      setOtaStatus('error');
-      setOtaMessage(
-        i18n.language === 'tr'
-          ? 'OTA yalnızca production/preview build içinde çalışır'
-          : 'OTA updates only run in release/preview builds'
-      );
-      return;
-    }
-    setOtaStatus('checking');
-    setOtaMessage('');
-    try {
-      const check = await Updates.checkForUpdateAsync();
-      if (check.isAvailable) {
-        await Updates.fetchUpdateAsync();
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        await Updates.reloadAsync();
-      } else {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        setOtaStatus('uptodate');
-        setOtaMessage(i18n.language === 'tr' ? 'Uygulama güncel' : 'App is up to date');
-      }
-    } catch (e: any) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setOtaStatus('error');
-      setOtaMessage(e?.message || (i18n.language === 'tr' ? 'Güncelleme kontrolü başarısız' : 'Update check failed'));
-    }
   };
 
   const handleCopyFirewall = async () => {
@@ -621,44 +587,6 @@ export default function SettingsScreen() {
             </View>
           </GlowCard>
         </Animated.View>
-
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={handleCheckOtaUpdate}
-          disabled={otaStatus === 'checking'}
-          style={[
-            styles.otaButton,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.accent.primary + '40',
-            },
-          ]}
-        >
-          {otaStatus === 'checking' ? (
-            <ActivityIndicator size="small" color={theme.colors.accent.primary} />
-          ) : (
-            <Wifi size={16} color={theme.colors.accent.primary} />
-          )}
-          <Text style={[styles.otaButtonText, { color: theme.colors.accent.primary, fontFamily: 'Outfit_800ExtraBold' }]}>
-            {otaStatus === 'checking'
-              ? i18n.language === 'tr' ? 'GÜNCELLEME KONTROL EDİLİYOR...' : 'CHECKING FOR UPDATES...'
-              : i18n.language === 'tr' ? 'OTA GÜNCELLEMELERİ KONTROL ET' : 'CHECK FOR OTA UPDATES'}
-          </Text>
-        </TouchableOpacity>
-        {otaMessage ? (
-          <Text
-            style={{
-              textAlign: 'center',
-              fontSize: 11,
-              fontFamily: 'Outfit_600SemiBold',
-              color: otaStatus === 'uptodate' ? '#10b981' : theme.colors.text.tertiary,
-              marginBottom: 14,
-              marginTop: -8,
-            }}
-          >
-            {otaMessage}
-          </Text>
-        ) : null}
 
         <TouchableOpacity
           activeOpacity={0.8}

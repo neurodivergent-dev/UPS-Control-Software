@@ -29,7 +29,8 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.metaframe.upsmobile",
       "softwareKeyboardLayoutMode": "resize",
-      "usesCleartextTraffic": true
+      "usesCleartextTraffic": true,
+      "versionCode": 3
     },
     "web": {
       "bundler": "metro",
@@ -51,14 +52,8 @@
         }
       ]
     ],
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
     "updates": {
-      "enabled": true,
-      "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0,
-      "url": "https://u.expo.dev/b433328b-c3e2-40b5-b5a3-fb87fc9ed388"
+      "enabled": false
     },
     "experiments": {
       "typedRoutes": true
