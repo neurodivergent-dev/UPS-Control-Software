@@ -3,6 +3,7 @@ import { StyleSheet, View, Text, TouchableOpacity, ScrollView, Dimensions, TextI
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
+import * as Linking from 'expo-linking';
 import * as Updates from 'expo-updates';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
@@ -603,6 +604,19 @@ export default function SettingsScreen() {
                 <Cpu size={16} color={theme.colors.accent.primary} />
                 <Text style={[styles.systemLabel, { color: theme.colors.text.tertiary }]}>{t('settings.system.active_atmosphere')}:</Text>
                 <Text style={[styles.systemValue, { color: theme.colors.accent.primary, fontFamily: 'Outfit_700Bold' }]}>{accent.toUpperCase()}</Text>
+              </View>
+              <View style={[styles.systemRow, { justifyContent: 'space-between', paddingTop: 6, borderTopWidth: 1, borderTopColor: theme.colors.border }]}>
+                <TouchableOpacity
+                  onPress={() => Linking.openURL('https://metaframe-labs.github.io/PrivacyPolicy/')}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                >
+                  <Text style={{ color: theme.colors.accent.primary, fontFamily: 'Outfit_700Bold', fontSize: 12, textDecorationLine: 'underline' }}>
+                    Privacy Policy
+                  </Text>
+                </TouchableOpacity>
+                <Text style={{ color: theme.colors.text.tertiary, fontFamily: 'Outfit_600SemiBold', fontSize: 11 }}>
+                  Built by MetaFrame Labs
+                </Text>
               </View>
             </View>
           </GlowCard>

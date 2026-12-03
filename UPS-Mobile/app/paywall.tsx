@@ -9,6 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -349,6 +350,20 @@ export default function PaywallScreen() {
             </Text>
           </TouchableOpacity>
         )}
+
+        <View style={{ alignItems: 'center', marginTop: 12, gap: 6 }}>
+          <TouchableOpacity
+            onPress={() => Linking.openURL('https://metaframe-labs.github.io/PrivacyPolicy/')}
+            hitSlop={{ top: 6, bottom: 6, left: 10, right: 10 }}
+          >
+            <Text style={{ color: palette.primary, fontFamily: 'Outfit_600SemiBold', fontSize: 12, textDecorationLine: 'underline' }}>
+              {isTr ? 'Gizlilik Politikası (Privacy Policy)' : 'Privacy Policy'}
+            </Text>
+          </TouchableOpacity>
+          <Text style={{ color: theme.colors.text.tertiary, fontFamily: 'Outfit_500Medium', fontSize: 11 }}>
+            Built by MetaFrame Labs
+          </Text>
+        </View>
       </ScrollView>
     </View>
   );
