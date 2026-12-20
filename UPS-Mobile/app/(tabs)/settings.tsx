@@ -302,7 +302,7 @@ export default function SettingsScreen() {
               <View>
                 <Text style={{ color: '#fff', fontFamily: 'Outfit_900Black', fontSize: 13, letterSpacing: 0.8 }}>
                   {isPro
-                    ? 'UPS CONTROL PRO AKTİF'
+                    ? i18n.language === 'tr' ? 'UPS CONTROL PRO AKTİF' : 'UPS CONTROL PRO ACTIVE'
                     : i18n.language === 'tr' ? 'UPS CONTROL PRO’YA GEÇ' : 'UPGRADE TO PRO'}
                 </Text>
                 <Text style={{ color: 'rgba(255,255,255,0.8)', fontFamily: 'Outfit_500Medium', fontSize: 11 }}>

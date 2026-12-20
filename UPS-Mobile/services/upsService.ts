@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { useQuery } from '@tanstack/react-query';
-import { AIProvider, ProviderConfig, sendAIChatCompletion } from './aiService';
+import { AIProvider, ProviderConfig, sendAIChatCompletion, isLocalProvider } from './aiService';
 
 // Global storage for the discovered port name
 // Dynamic Discovery for multi-device support
@@ -42,6 +42,17 @@ export interface UPSDataResponse {
   protocolType?: string;
   hostName?: string;
 }
+
+/**
+ * ViewPower reports the running state as workMode ("Line mode", "Battery mode", "ECO mode", ...).
+ * The UPS is supplying power in every mode except standby, fault and shutdown.
+ */
+const OPERATIONAL_MODES = ['line', 'online', 'power on', 'battery', 'eco', 'converter', 'bypass'];
+
+export const isUPSOperational = (workMode?: string | null): boolean => {
+  const mode = (workMode || '').toLowerCase();
+  return OPERATIONAL_MODES.some((m) => mode.includes(m));
+};
 
 const getUrls = (ip: string) => {
   const base = `http://${ip}:15178`;
@@ -308,7 +319,8 @@ export const analyzeUPSWithAI = async (
                Analyze this data and report the system status.`,
         },
       ],
-      { temperature: 0.5, maxTokens: 1024, timeout: 15000 }
+      // Local models (Ollama, LM Studio) often need well over 15 s on consumer hardware
+      { temperature: 0.5, maxTokens: 1024, timeout: isLocalProvider(provider) ? 90000 : 15000 }
     );
   } catch (error: any) {
     console.error('AI Analysis Error:', error.message);

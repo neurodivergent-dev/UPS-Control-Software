@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Power, Activity, Fan, Layers, Clock, Shield, Cpu, Terminal, Battery, Zap, Thermometer, WifiOff, Copy, Check, RefreshCw, Settings as SettingsIcon, AlertTriangle } from 'lucide-react-native';
-import { useUPSData } from '../../services/upsService';
+import { useUPSData, isUPSOperational } from '../../services/upsService';
 import { useTranslation } from 'react-i18next';
 import Animated, {
    FadeIn,
@@ -413,7 +413,7 @@ export default function MonitorScreen() {
    }
 
    const workInfo = data?.workInfo;
-   const isOnline = workInfo?.workMode === 'Power on' || workInfo?.workMode === 'Online';
+   const isOnline = isUPSOperational(workInfo?.workMode);
 
    return (
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
