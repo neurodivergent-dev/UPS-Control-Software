@@ -58,6 +58,8 @@ interface GroqMessage {
 const DEFAULT_MODEL = 'llama-3.3-70b-versatile';
 const MAX_HISTORY = 6;
 const REQUEST_TIMEOUT = 10_000;
+// Local models (Ollama, LM Studio) often need well over 10 s on consumer hardware
+const LOCAL_REQUEST_TIMEOUT = 90_000;
 const INITIAL_MESSAGE_TEXT = {
   en: 'Operator, I am the UPS Core Intelligence. How can I assist with your hardware diagnostics today?',
   tr: 'Operatör, ben UPS Çekirdek Zekası. Bugün donanım teşhislerinizde size nasıl yardımcı olabilirim?'
@@ -396,7 +398,7 @@ export default function AIChatScreen() {
           ...history,
           { role: 'user', content: text },
         ],
-        { temperature: 0.7, maxTokens: 1024, timeout: REQUEST_TIMEOUT }
+        { temperature: 0.7, maxTokens: 1024, timeout: isLocalProvider(aiProvider) ? LOCAL_REQUEST_TIMEOUT : REQUEST_TIMEOUT }
       );
 
       setMessages((prev) => [
