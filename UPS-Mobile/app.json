@@ -2,7 +2,7 @@
   "expo": {
     "name": "UPS Control: Power Monitor",
     "slug": "UPS-Mobile",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "upsmobile",
@@ -30,7 +30,7 @@
       "package": "com.metaframe.upscore",
       "softwareKeyboardLayoutMode": "resize",
       "usesCleartextTraffic": true,
-      "versionCode": 3
+      "versionCode": 4
     },
     "web": {
       "bundler": "metro",
