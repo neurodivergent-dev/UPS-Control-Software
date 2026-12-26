@@ -23,6 +23,7 @@ export type ProviderConfigMap = Record<AIProvider, ProviderConfig>;
 export interface AIProviderMeta {
   id: AIProvider;
   name: string;
+  /** Used when no model is entered. Never shown. */
   defaultModel: string;
   requiresKey: boolean;
   keyPlaceholder?: string;
@@ -115,17 +116,18 @@ export const AI_PROVIDERS: AIProviderMeta[] = [
   },
 ];
 
+/** An empty model means that the default one of the provider is used. */
 export const DEFAULT_PROVIDER_CONFIGS: ProviderConfigMap = {
-  groq: { apiKey: '', model: 'llama-3.3-70b-versatile' },
-  gemini: { apiKey: '', model: 'gemini-2.5-flash' },
-  claude: { apiKey: '', model: 'claude-sonnet-4-20250514' },
-  openai: { apiKey: '', model: 'gpt-4o-mini' },
-  xai: { apiKey: '', model: 'grok-3-mini' },
-  deepseek: { apiKey: '', model: 'deepseek-chat' },
-  openrouter: { apiKey: '', model: 'openai/gpt-4o-mini' },
-  ollama: { apiKey: '', model: 'llama3', endpoint: 'http://localhost:11434' },
-  ollama_cloud: { apiKey: '', model: 'gemma4:31b', endpoint: 'https://ollama.com/api' },
-  lmstudio: { apiKey: '', model: 'local-model', endpoint: 'http://localhost:1234' },
+  groq: { apiKey: '', model: '' },
+  gemini: { apiKey: '', model: '' },
+  claude: { apiKey: '', model: '' },
+  openai: { apiKey: '', model: '' },
+  xai: { apiKey: '', model: '' },
+  deepseek: { apiKey: '', model: '' },
+  openrouter: { apiKey: '', model: '' },
+  ollama: { apiKey: '', model: '', endpoint: 'http://localhost:11434' },
+  ollama_cloud: { apiKey: '', model: '', endpoint: 'https://ollama.com/api' },
+  lmstudio: { apiKey: '', model: '', endpoint: 'http://localhost:1234' },
 };
 
 export interface ChatMessageParam {
@@ -312,6 +314,13 @@ export function formatAIOutputForMarkdown(text: string): string {
   cleaned = replaceLatexCommands(cleaned);
   return cleaned;
 }
+
+/** Earlier versions saved the default model as if it had been entered. */
+export const withoutDefaultModels = (configs: ProviderConfigMap): ProviderConfigMap =>
+  Object.fromEntries(Object.entries(configs).map(([id, config]) => [
+    id,
+    config.model?.trim() === AI_PROVIDERS.find((p) => p.id === id)?.defaultModel ? { ...config, model: '' } : config,
+  ])) as ProviderConfigMap;
 
 /** Performs a lightweight connectivity check against the selected provider. */
 export async function testAIConnection(

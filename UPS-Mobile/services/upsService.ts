@@ -1,5 +1,6 @@
+import { reportFormat } from './aiReport';
 import axios from 'axios';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, UseQueryResult } from '@tanstack/react-query';
 import { AIProvider, ProviderConfig, sendAIChatCompletion, isLocalProvider } from './aiService';
 
 // Global storage for the discovered port name
@@ -24,6 +25,12 @@ export interface UPSWorkInfo {
   converterMode: string;
   warnings: string[];
   deviceName?: string;
+  outputFrequency?: string;
+  outputRatingVoltage?: number;
+  /** "on-line", "line-interactive", ... */
+  morphological?: string;
+  /** Phases in and out, such as "1/1". */
+  ioPhase?: string;
 }
 
 export interface UPSEventLog {
@@ -41,6 +48,7 @@ export interface UPSDataResponse {
   customer?: string;
   protocolType?: string;
   hostName?: string;
+  portName?: string;
 }
 
 /**
@@ -53,6 +61,23 @@ export const isUPSOperational = (workMode?: string | null): boolean => {
   const mode = (workMode || '').toLowerCase();
   return OPERATIONAL_MODES.some((m) => mode.includes(m));
 };
+
+export const isOnBattery = (workMode?: string | null): boolean => /battery/i.test(workMode || '');
+/** The key of the running state under `unit.modes`; undefined for a state that has no translation. */
+export const modeKey = (workMode?: string) => {
+  const mode = (workMode ?? '').toLowerCase();
+  if (!mode) return 'none';
+  if (isTestRunning(mode)) return 'test';
+  if (mode.includes('battery')) return 'battery';
+  if (mode.includes('line') || mode.includes('avr') || mode.includes('power on')) return 'line';
+  return ['eco', 'converter', 'bypass', 'standby', 'fault'].find((m) => mode.includes(m));
+};
+export const isTestRunning = (workMode?: string | null): boolean => /battery test/i.test(workMode || '');
+/** ViewPower offers the battery test only in these modes. */
+export const canStartTest = (workMode?: string | null): boolean => /^(line|eco|converter)/i.test(workMode || '');
+
+/** Windows blocks the ViewPower port for other devices until this is run on the UPS computer. */
+export const FIREWALL_CMD = 'netsh advfirewall firewall add rule name="UPS ViewPower" dir=in action=allow protocol=TCP localport=15178';
 
 const getUrls = (ip: string) => {
   const base = `http://${ip}:15178`;
@@ -161,6 +186,10 @@ export const fetchUPSData = async (ip: string): Promise<UPSDataResponse> => {
       }
     }
 
+    if (html && typeof html === 'object' && html.portName) {
+      discoveredPortName = html.portName;
+    }
+
     return response.data;
   } catch (error: any) {
     console.warn(`[UPS Connection] Failed to reach http://${ip}:15178 - ${error.message}`);
@@ -202,6 +231,8 @@ export const testUPSConnection = async (ip: string): Promise<ConnectionTestResul
       }
     }
 
+    if (html?.portName) portName = html.portName;
+
     return {
       success: true,
       message: 'OK',
@@ -225,8 +256,10 @@ export const fetchUPSLogs = async (ip: string): Promise<UPSEventLog[]> => {
 
   const urls = getUrls(ip);
   const now = new Date();
-  const today = now.toISOString().split('T')[0];
-  const lastSevenDays = new Date(now.getTime() - 7 * 86400000).toISOString().split('T')[0];
+  // ViewPower filters by its local date, not by UTC
+  const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = day(now);
+  const lastSevenDays = day(new Date(now.getTime() - 7 * 86400000));
 
   const params = new URLSearchParams({
     comPort: discoveredPortName || 'USB4A0DAEE', // Fallback to your ID to fix immediate view
@@ -244,7 +277,7 @@ export const fetchUPSLogs = async (ip: string): Promise<UPSEventLog[]> => {
 
     if (typeof response.data === 'string') {
       if (response.data.includes('nologin')) {
-        return [];
+        throw new Error('nologin');
       }
       // If it's a string, it's likely the HTML table we saw
       return parseEventLogsHTML(response.data);
@@ -252,13 +285,55 @@ export const fetchUPSLogs = async (ip: string): Promise<UPSEventLog[]> => {
 
     return Array.isArray(response.data) ? response.data : [];
   } catch (error: any) {
-    console.error('Logs Fetch Error:', error.message);
-    return [];
+    // An empty list would read as "no outages", so the failure has to reach the screen
+    console.warn('Logs Fetch Error:', error.message);
+    throw error;
   }
 };
 
+export type UPSCommand = 'buzzerON' | 'buzzerOFF' | 'secondsTestStart' | 'secondsTestCancel';
+export type UPSCommandResult = 'success' | 'nologin' | 'failed';
+
+/** Sends one of ViewPower's own real-time commands. ViewPower answers "success", "nologin" or an error text. */
+export const sendUPSCommand = async (ip: string, type: UPSCommand): Promise<UPSCommandResult> => {
+  const urls = getUrls(ip);
+  if (!discoveredPortName) await fetchUPSData(ip);
+  const response = await axios.post(
+    `${urls.CONTROL}?${Math.random()}`,
+    new URLSearchParams({ portName: discoveredPortName || '', type, minute: '0.2' }).toString(),
+    { headers: getHeaders(urls.BASE, urls.REFERER, sessionCookie), timeout: 15000, withCredentials: true, responseType: 'text' }
+  );
+  const answer = String(response.data).trim();
+  return answer === 'success' || answer === 'nologin' ? answer : 'failed';
+};
+
+export type UPSLoginResult = 'success' | 'wrong' | 'forbidden' | 'blocked';
+
+/** Opens a ViewPower session. The password is only sent, never stored. */
+export const loginToUPS = async (ip: string, password: string): Promise<UPSLoginResult> => {
+  const urls = getUrls(ip);
+  const response = await axios.post(
+    `${urls.LOGIN}?${Math.random()}`,
+    new URLSearchParams({ password, loginType: 'local' }).toString(),
+    { headers: getHeaders(urls.BASE, urls.REFERER, sessionCookie), timeout: 8000, withCredentials: true, responseType: 'text' }
+  );
+  const answer = String(response.data).trim();
+  if (answer === 'failure') return 'wrong';
+  if (answer === 'forbid') return 'forbidden';
+  if (answer.startsWith('IP blocked')) return 'blocked';
+  const match = response.headers['set-cookie']?.[0]?.match(/VPCookie=([^;]+)/);
+  if (match) sessionCookie = match[1];
+  return 'success';
+};
+
+/** Without data, every new try starts as "loading" again. After a first failure it has to stay a failure until it works. */
+const keepFailure = <T,>({ data, isLoading, isError, isFetching, refetch, errorUpdateCount }: UseQueryResult<T>) => {
+  const failed = isError || (data === undefined && errorUpdateCount > 0);
+  return { data, isLoading: isLoading && !failed, isError: failed, isFetching, refetch };
+};
+
 export const useUPSData = (ip: string) => {
-  return useQuery({
+  return keepFailure(useQuery({
     queryKey: ['upsData', ip],
     queryFn: () => fetchUPSData(ip),
     refetchInterval: (query: any) => {
@@ -271,11 +346,11 @@ export const useUPSData = (ip: string) => {
     retry: 1,
     retryDelay: 1500,
     enabled: !!ip,
-  });
+  }));
 };
 
-export const useUPSLogs = (ip: string) => {
-  return useQuery({
+export const useUPSLogs = (ip: string, enabled = true) => {
+  return keepFailure(useQuery({
     queryKey: ['upsLogs', ip],
     queryFn: () => fetchUPSLogs(ip),
     refetchInterval: (query: any) => {
@@ -285,8 +360,8 @@ export const useUPSLogs = (ip: string) => {
       return 15000;
     },
     retry: 1,
-    enabled: !!ip,
-  });
+    enabled: enabled && !!ip,
+  }));
 };
 
 export const analyzeUPSWithAI = async (
@@ -297,35 +372,30 @@ export const analyzeUPSWithAI = async (
   const i18n = require('./i18n').default;
   const isTr = i18n.language?.startsWith('tr');
 
-  try {
-    return await sendAIChatCompletion(
-      provider,
-      config,
-      [
-        {
-          role: 'system',
-          content: isTr
-            ? `Sen bir endüstriyel UPS uzmanı ve veri analistisin. Sana gelen donanım verilerini inceleyerek sistemin sağlığını, verimliliğini ve olası riskleri analiz etmelisin. 
-               Yanıtın teknik, profesyonel ve doğrudan olmalı. Madde işaretleri kullan. 'Operatör' diye hitap et. Asla LaTeX ($...$, \\approx, \\times, \\frac vb.) kullanma; bunun yerine ≈, ×, °C, ± gibi düz Unicode semboller kullan.`
-            : `You are an industrial UPS expert and data analyst. Analyze the provided hardware data to evaluate system health, efficiency, and potential risks. 
-               Your response must be technical, professional, and direct. Use bullet points. Address user as 'Operator'. Never use LaTeX syntax ($...$, \\approx, \\times, \\frac, etc.); use plain Unicode symbols like ≈, ×, °C, ± instead.`,
-        },
-        {
-          role: 'user',
-          content: isTr
-            ? `Donanım Verileri: Batarya %${data.batteryCapacity}, Voltaj ${data.batteryVoltage}V, Kalan Süre ${data.batteryRemainTime} dk, Giriş ${data.inputVoltage}V, Çıkış ${data.outputVoltage}V, Yük %${data.outputLoadPercent}, Sıcaklık ${data.temperatureView}°C, Mod ${data.workMode}. Uyarılar: ${data.warnings.join(', ') || 'Yok'}. 
-               Bu verileri analiz et ve sistem durumunu raporla.`
-            : `Hardware Data: Battery ${data.batteryCapacity}%, Voltage ${data.batteryVoltage}V, Remaining Time ${data.batteryRemainTime} mins, Input ${data.inputVoltage}V, Output ${data.outputVoltage}V, Load ${data.outputLoadPercent}%, Temp ${data.temperatureView}°C, Mode ${data.workMode}. Warnings: ${data.warnings.join(', ') || 'None'}. 
-               Analyze this data and report the system status.`,
-        },
-      ],
-      // Local models (Ollama, LM Studio) often need well over 15 s on consumer hardware
-      { temperature: 0.5, maxTokens: 1024, timeout: isLocalProvider(provider) ? 90000 : 15000 }
-    );
-  } catch (error: any) {
-    console.error('AI Analysis Error:', error.message);
-    return isTr 
-      ? `VERİ ANALİZİ BAŞARISIZ: ${error.message}`
-      : `DATA ANALYSIS FAILED: ${error.message}`;
-  }
+  return sendAIChatCompletion(
+    provider,
+    config,
+    [
+      {
+        role: 'system',
+        content: isTr
+          ? `Sen bir endüstriyel UPS uzmanı ve veri analistisin. Sana gelen donanım verilerini inceleyerek sistemin sağlığını, verimliliğini ve olası riskleri analiz etmelisin. 
+             Yanıtın sade ve doğrudan olmalı. Asla LaTeX ($...$, \\approx, \\times, \\frac vb.) kullanma; bunun yerine ≈, ×, °C, ± gibi düz Unicode semboller kullan.
+${reportFormat(true)}`
+          : `You are an industrial UPS expert and data analyst. Analyze the provided hardware data to evaluate system health, efficiency, and potential risks. 
+             Your response must be plain and direct. Never use LaTeX syntax ($...$, \\approx, \\times, \\frac, etc.); use plain Unicode symbols like ≈, ×, °C, ± instead.
+${reportFormat(false)}`,
+      },
+      {
+        role: 'user',
+        content: isTr
+          ? `Donanım Verileri: Batarya %${data.batteryCapacity}, Voltaj ${data.batteryVoltage}V, Kalan Süre ${data.batteryRemainTime} dk, Giriş ${data.inputVoltage}V, Çıkış ${data.outputVoltage}V, Yük %${Number(data.outputLoadPercent)}, Sıcaklık ${data.temperatureView}°C, Mod ${data.workMode}. Uyarılar: ${data.warnings.join(', ') || 'Yok'}. 
+             Bu verileri analiz et ve sistem durumunu raporla.`
+          : `Hardware Data: Battery ${data.batteryCapacity}%, Voltage ${data.batteryVoltage}V, Remaining Time ${data.batteryRemainTime} mins, Input ${data.inputVoltage}V, Output ${data.outputVoltage}V, Load ${Number(data.outputLoadPercent)}%, Temp ${data.temperatureView}°C, Mode ${data.workMode}. Warnings: ${data.warnings.join(', ') || 'None'}. 
+             Analyze this data and report the system status.`,
+      },
+    ],
+    // Local models (Ollama, LM Studio) often need well over a minute on consumer hardware, more while they load
+    { temperature: 0.5, maxTokens: 1024, timeout: isLocalProvider(provider) ? 180000 : 15000 }
+  );
 };

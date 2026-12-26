@@ -1,256 +1,350 @@
 {
   "chat": {
-    "header": "SİSTEM MESAJLAŞMA",
-    "badge": "NÖRAL_BAĞ",
-    "placeholder": "Sistem çekirdeğine sorgu gönder...",
-    "clear_title": "GÜNLÜKLERİ_TEMİZLE",
-    "clear_message": "Bu işlem tüm iletişim kayıtlarını sistem çekirdeğinden kalıcı olarak silecektir. Devam edilsin mi?",
-    "purge": "KAYITLARI SİL",
-    "abort": "İPTAL",
-    "error_api": "HATA: ÇEKİRDEK_KİMLİĞİ_BULUNAMADI. Lütfen Kontrol Paneline giderek API Anahtarınızı girin.",
-    "error_comm": "İLETİŞİM HATASI: {{error}}",
-    "status": {
-      "processing": "İŞLENİYOR",
-      "system_core": "SİSTEM_ÇEKİRDEĞİ",
-      "operator": "OPERATÖR"
-    }
+    "title": "Sohbet",
+    "back": "Geri",
+    "clear": "Sil",
+    "clear_title": "Sohbet silinsin mi?",
+    "clear_message": "Bütün mesajlar telefondan silinir.",
+    "cancel": "Vazgeç",
+    "placeholder": "UPS hakkında bir şey sorun",
+    "send": "Gönder",
+    "latest": "En alta in",
+    "thinking": "Yanıt bekleniyor",
+    "hello": "Merhaba. UPS'inizin anlık ölçümlerini görebiliyorum. Ne öğrenmek istersiniz?",
+    "no_key": "{{provider}} için API anahtarı girilmemiş. Ayarlar'daki AI sağlayıcısı sayfasından ekleyebilirsiniz.",
+    "failed": "Yanıt alınamadı: {{error}}"
   },
   "settings": {
-    "header": "KONTROL PANELİ",
-    "subtitle": "SİSTEM_KONFİGÜRASYONU_AKTİF",
-    "sections": {
-      "palette": "PALET MOTORU",
-      "appearance": "GÖRÜNÜM",
-      "network": "AĞ YAPILANDIRMASI",
-      "neural": "NÖRAL BAĞ YETKİLENDİRME",
-      "language": "ARAYÜZ YERELLEŞTİRME"
-    },
-    "language": {
-      "title": "SİSTEM DİLİ",
-      "description": "UPS Kontrol çekirdeği için ana arayüz dilini seçin.",
-      "current": "AKTİF_YERELLEŞTİRME",
-      "selector": "YERELLEŞTİRME_PORTALINI_AÇ"
-    },
-    "appearance": {
-      "light": "GÜNDÜZ",
-      "dark": "GECE",
-      "system": "SİSTEM"
-    },
-    "network": {
-      "description": "Yerel telemetriyi donanım çekirdeğiyle senkronize etmek için hedef UPS sunucu adresini tanımlayın.",
-      "label": "SUNUCU IP ADRESİ",
-      "placeholder": "Örn: 192.168.1.100",
-      "ups_model": "UPS MODELİ",
-      "ups_topology": "TOPOLOJİ",
-      "button": "AĞI BAŞLAT"
-    },
-    "neural": {
-      "description": "Groq destekli donanım teşhislerini etkinleştirmek için BYOK (Kendi Anahtarını Getir) bağlantısını kurun.",
-      "key_label": "API ANAHTARI",
-      "key_placeholder": "Groq API Anahtarını Girin...",
-      "model_label": "MODEL KİMLİĞİ",
-      "model_placeholder": "Model ID...",
-      "button": "YAPILANDIRMAYI KAYDET"
-    },
-    "system": {
-      "core_engine": "ÇEKİRDEK_MOTORU",
-      "stable": "STABİL",
-      "active_atmosphere": "AKTİF_ATMOSFER"
-    },
-    "toast": {
-      "title": "GÜVENLİ BAĞLANTI KURULDU",
-      "subtitle": "AI ÇEKİRDEK YAPILANDIRMASI SENKRONİZE EDİLDİ"
-    }
-  },
-  "dashboard": {
-    "status_online": "SİSTEM ÇEVRİMİÇİ",
-    "battery": {
-      "title": "ENERJİ_REZERVI",
-      "status": "STABİL",
-      "remaining": "{{hours}}S {{mins}}D KALAN"
-    },
-    "voltage": {
-      "title": "GİRİŞ VOLTAJI",
-      "unit": "V RMS",
-      "min": "MİN",
-      "max": "MAKS",
-      "avg": "ORT",
-      "footer": "GERÇEK ZAMANLI DENETİM",
-      "samples": "{{count}} ÖRNEK"
-    },
-    "cards": {
-      "output_voltage": "Çıkış Voltajı",
-      "system_flow": "Sistem Akışı",
-      "thermal_core": "Termal Çekirdek",
-      "active_load": "Aktif Yük"
-    },
-    "connection_error": {
-      "title": "UPS SUNUCUSUNA BAĞLANILAMADI",
-      "target": "HEDEF SUNUCU:",
-      "reason": "Ağ Bağlantı Hatası / Zaman Aşımı (Port 15178)",
-      "guide_title": "Nasıl Çözülür? (Adım Adım)",
-      "step1_title": "Aynı Wi-Fi Ağı",
-      "step1_desc": "Telefonunuz ve ViewPower kurulu bilgisayar aynı yerel ağa bağlı olmalıdır.",
-      "step2_title": "ViewPower Açık mı?",
-      "step2_desc": "Bilgisayarınızda ViewPower servisinin arka planda çalıştığından emin olun.",
-      "step3_title": "Windows Güvenlik Duvarı İzni (En Sık Neden)",
-      "step3_desc": "Windows Defender 15178 portunu engeller. Bilgisayarınızda PowerShell'i (Yönetici) açıp şu komutu çalıştırın:",
-      "step4_title": "IP Adresi Kontrolü",
-      "step4_desc": "Bilgisayarınızın IP'si değişmiş olabilir. CMD ekranında 'ipconfig' yazıp IPv4 adresinizi kontrol edin.",
-      "copy_command": "GÜVENLİK DUVARI KOMUTUNU KOPYALA",
-      "copied": "KOMUT PANOTA KOPYALANDI!",
-      "retry_button": "YENİDEN BAĞLANMAYI DENE",
-      "change_ip": "IP ADRESİNİ DEĞİŞTİR",
-      "view_cached": "Çevrimdışı Paneli İncele",
-      "banner_warning": "UPS Bağlantısı Kesildi — Son Veriler Gösteriliyor",
-      "banner_reconnect": "Tekrar Bağlan"
-    }
-  },
-  "logs": {
-    "header": "OLAY UFUKU",
-    "subtitle": "ZAMANSAL DÜĞÜM AKTİVİTE KAYDI",
-    "stream_badge": "GERÇEK ZAMANLI AKIŞ",
-    "section_analysis": "KRİTİK VEKTÖR ANALİZİ",
-    "section_history": "ZAMANSAL DÜĞÜM GEÇMİŞİ",
-    "shield": {
-      "label": "KALKAN DURUMU",
-      "text": "TÜM SİSTEMLER NORMAL. DONANIM İHLALİ YOK."
-    },
-    "status": {
-      "info": "BİLGİ",
-      "warn": "UYARI",
-      "error": "HATA"
+    "title": "Ayarlar",
+    "pro_on": "Pro açık",
+    "pro_off": "Pro'ya geç",
+    "pro_text": "Bulut AI, olay geçmişi ve bütün gövde renkleri",
+    "connection": "UPS bağlantısı",
+    "ip": "Bilgisayarın IP adresi",
+    "ip_hint": "ViewPower'ın kurulu olduğu bilgisayar",
+    "model": "Model",
+    "topology": "Tanım",
+    "save": "Kaydet ve dene",
+    "link_ok": "Bağlandı: {{port}}",
+    "link_bad": "Bu adres yanıt vermiyor. Güvenlik duvarı engelliyor olabilir. Bilgisayarda PowerShell'i yönetici olarak açıp şu komutu çalıştırın.",
+    "language": "Dil",
+    "ai": "AI sağlayıcısı",
+    "help": "Yardım",
+    "privacy": "Gizlilik politikası",
+    "reset": "Kurulumu baştan yap",
+    "faq": [
+      {
+        "q": "Hangi UPS'lerle çalışır?",
+        "a": "ViewPower uyumlu izleme hizmeti (varsayılan port 15178) kullanan UPS'lerle çalışır. FSP, Tunçmatik, Makelsan ve Voltronic tabanlı birçok model bu hizmeti kullanır."
+      },
+      {
+        "q": "Nasıl bağlanır?",
+        "a": "1. UPS'i USB veya seri kabloyla bilgisayara bağlayın ve ViewPower'ı çalıştırın.\n2. Telefon ile bilgisayarı aynı Wi-Fi ağına alın.\n3. Bilgisayarda komut isteminde ipconfig yazın, IPv4 adresini Ayarlar'daki UPS bağlantısı bölümüne girin.\n4. Bağlanmazsa Windows Güvenlik Duvarı'nda 15178 portuna izin verin."
+      },
+      {
+        "q": "Alarm ve test düğmeleri ne yapar?",
+        "a": "Komutu ViewPower üzerinden UPS'e gönderir. Akü testi cihazlarınızı 10 saniye aküden çalıştırır. ViewPower yönetici parolası gerekebilir; parola telefonda saklanmaz."
+      },
+      {
+        "q": "Yerel AI nasıl bağlanır?",
+        "a": "Ollama Local ve LM Studio ücretsizdir. Bilgisayarda ağ erişimini açın: Ollama için OLLAMA_HOST=0.0.0.0, LM Studio için \"Serve on Local Network\". Sunucu adresine http://BILGISAYAR_IP:11434 veya :1234 yazın."
+      },
+      {
+        "q": "Pro neleri açar, nasıl ödenir?",
+        "a": "Pro; olay geçmişini, bütün gövde renklerini ve kendi API anahtarınızla bulut AI sağlayıcılarını açar. Canlı izleme, tanılama, donanım bilgileri ve yerel AI ücretsizdir.\nBir kez ödersiniz, abonelik yoktur. Ödeme mağaza hesabınızdan yapılır. Telefon değiştirdiğinizde Pro ekranındaki \"Satın alımları geri yükle\" ile erişiminizi geri alırsınız."
+      },
+      {
+        "q": "Verilerim nereye gider?",
+        "a": "Ölçümler yerel ağınızda okunur. Yalnızca siz AI kullandığınızda, seçtiğiniz sağlayıcıya gönderilir. Bu uygulama bağımsızdır; ViewPower veya herhangi bir UPS üreticisiyle bağı, ortaklığı ya da onayı yoktur. Markalar sahiplerine aittir."
+      }
+    ],
+    "scheme": "Gövde rengi",
+    "schemes": {
+      "orange": "Turuncu",
+      "black": "Siyah",
+      "white": "Beyaz",
+      "blue": "Mavi",
+      "green": "Yeşil",
+      "yellow": "Sarı",
+      "pink": "Pembe",
+      "purple": "Mor"
     }
   },
   "hardware": {
-    "header": "IZGARA DONANIMI",
-    "subtitle": "ONLINE UPS SERİSİ",
-    "info": {
-      "model": "Model Kimliği",
-      "topology": "Şebeke Topolojisi",
-      "thermal": "Termal Profil",
-      "interface": "Sistem Arayüzü"
+    "plate": {
+      "model": "Model",
+      "type": "Çalışma biçimi",
+      "topology": "Tanım",
+      "phases": "Faz (giriş/çıkış)",
+      "rating": "Anma gerilimi",
+      "port": "Bağlantı noktası",
+      "computer": "Bilgisayar",
+      "software": "Yazılım",
+      "current": "Çıkış akımı"
     },
-    "integrity": {
-      "title": "DONANIM BÜTÜNLÜK KONTROLÜ",
-      "description": "CİHAZ: <colored>{{model}}.</colored>\nGİRİŞ VOLTAJI {{voltage}}V RMS DEĞERİNDE SABİTLENDİ. KULE TİPİ YÜKSEK HASSASİYETLİ ÇEVRİMİÇİ ŞEBEKE KORUMASI AKTİF."
+    "types": {
+      "on-line": "Online",
+      "line-interactive": "Line-interactive",
+      "off-line": "Offline"
     },
-    "regulation": {
-      "title": "DÜZENLEME DURUMU",
-      "load": "YÜK DÜZENLEME",
-      "sync": "BATARYA SENKRON",
-      "load_value": "%{{percent}} YÜK",
-      "sync_value": "%{{percent}} SENKRON"
+    "names": {
+      "ecomode": "ECO modu",
+      "converterMode": "Frekans dönüştürücü",
+      "autoReboot": "Elektrik gelince yeniden açılma"
     },
-    "labels": {
-      "champ": "UPS_BİRİMİ",
-      "online": "ONLINE_UPS"
-    }
+    "on": "Açık",
+    "off": "Kapalı",
+    "unknown": "Bilinmiyor",
+    "about": "Donanım bilgileri"
   },
   "diagnostics": {
-    "header": "TEŞHİS MERKEZİ",
-    "subtitle": "SEKTÖR 7 BÜTÜNLÜK PROTOKOLÜ",
-    "link_strength": "BAĞLANTI GÜCÜ",
-    "secure": "%100 GÜVENLİ",
-    "footer": "SİSTEM_ÇEKİRDEĞİ_AKTİF // SON_SENKRON: {{time}}",
-    "status": {
-      "nominal": "NORMAL",
-      "critical": "KRİTİK",
-      "low": "DÜŞÜK"
+    "all_ok": "Bütün ölçümler normal",
+    "out": "{{count}} ölçüm sınır dışında",
+    "missing": "Ölçüm yok",
+    "level": {
+      "ok": "Normal",
+      "low_warn": "Düşük",
+      "high_warn": "Yüksek",
+      "low_alarm": "Çok düşük",
+      "high_alarm": "Çok yüksek"
     },
-    "cards": {
-      "grid_phase": {
-        "title": "ŞEBEKE FAZI",
-        "subtitle": "{{freq}}HZ ŞEBEKE SENKRON"
-      },
-      "thermal": {
-        "title": "TERMAL PROFİL",
-        "subtitle": "SOĞUTMA AKTİF"
-      },
-      "load": {
-        "title": "YÜK DÜZENLEME",
-        "subtitle": "İŞLEM YÜRÜTÜLÜYOR"
-      },
-      "capacity": {
-        "title": "HÜCRE KAPASİTESİ",
-        "subtitle": "{{voltage}} VDC REZERV"
-      },
-      "backup": {
-        "title": "YEDEKLEME VEKTÖRÜ",
-        "subtitle": "TAHMİNİ YÖRÜNGE"
-      },
-      "node": {
-        "title": "DÜĞÜM KAYDI",
-        "subtitle": "BAĞLANTI AKTİF"
-      }
+    "names": {
+      "input": "Şebeke gerilimi",
+      "frequency": "Şebeke frekansı",
+      "output": "Çıkış gerilimi",
+      "load": "Yük",
+      "temperature": "Sıcaklık",
+      "battery": "Akü doluluğu",
+      "runtime": "Aküde kalan süre"
+    },
+    "note": "Cihaz ekranındaki kadranda kalın çizgi normal aralıktır ve genel değerlere göre çizilir. Kesin sınırlar için UPS'inizin kılavuzuna bakın.",
+    "short": {
+      "input": "Şebeke",
+      "output": "Çıkış",
+      "frequency": "Frekans",
+      "load": "Yük",
+      "temperature": "Sıcaklık",
+      "battery": "Akü"
+    },
+    "cut": "Kesik",
+    "units": {
+      "V": "Volt",
+      "Hz": "Hertz",
+      "°C": "Derece",
+      "battery": "Dolu",
+      "load": "Kullanımda"
     }
   },
   "tabs": {
-    "monitor": "İzleme",
-    "diagnostics": "Tanılama",
-    "hardware": "Donanım",
-    "logs": "Kayıtlar",
-    "ai_audit": "Yapay Zeka",
-    "control": "Panel"
-  },
-  "ai_audit": {
-    "header": "ÇEKİRDEK ZEKA",
-    "subtitle": "NÖRAL BAĞ VE SİSTEM TEŞHİSİ",
-    "telemetry_section": "CANLI TELEMETRİ",
-    "output_section": "ZEKA ÇIKTISI",
-    "labels": {
-      "core_health": "ÇEKİRDEK SAĞLIĞI",
-      "grid_input": "ŞEBEKE GİRİŞİ",
-      "logic_mode": "MANTIK MODU"
-    },
-    "buttons": {
-      "initiate": "ANALİZİ BAŞLAT",
-      "update_auth": "KİMLİK DOĞRULAMA ANAHTARINI GÜNCELLE",
-      "flush": "YEREL_ÖNBELLEĞİ_TEMİZLE"
-    },
-    "status": {
-      "analyzing": "VERİ AKIŞI İŞLENİYOR...",
-      "awaiting": "BAĞLANTI BEKLENİYOR",
-      "awaiting_sub": "KONTROL MERKEZİ ÜZERİNDEN DONANIM ANALİZİ BAŞLATIN"
-    }
+    "now": "Şimdi",
+    "history": "Geçmiş",
+    "device": "Cihaz",
+    "ai": "AI",
+    "settings": "Ayar"
   },
   "onboarding": {
+    "step": "{{step}} / {{total}}",
+    "back": "Geri",
+    "next": "Devam",
+    "start": "Başla",
+    "later": "Sonra ayarla",
     "welcome": {
-      "title": "UPS Control: Power Monitor",
-      "subtitle": "GÜVENLİ ARAYÜZ V3.1",
-      "description": "Endüstriyel güç şebekesine bağlantıyı başlatın. Donanımınızı yapay zeka destekli hassasiyetle izleyin, analiz edin ve koruyun."
+      "title": "UPS'iniz telefonunuzda",
+      "text": "Şebeke gerilimini, yükü ve akü durumunu canlı izleyin. Kesintileri görün, alarmı susturun, aküyü test edin.",
+      "cut": "Elektriği kesmeyi dene",
+      "restore": "Elektriği geri ver"
     },
-    "features": {
-      "title": "ŞEBEKE TELEMETRİSİ",
-      "description": "Voltaj, yük ve termal profillerin gerçek zamanlı denetimi. Enerji akışını yüksek kaliteli endüstriyel animasyonlarla görselleştirin."
+    "connect": {
+      "title": "Bilgisayarınıza bağlanın",
+      "text": "UPS'e bağlı bilgisayarda ViewPower açık olmalı. Telefon da aynı Wi-Fi ağında olmalı.",
+      "hint": "Bilgisayarda komut isteminde ipconfig yazıp IPv4 adresine bakın.",
+      "test": "Bağlantıyı dene"
     },
-    "neural": {
-      "title": "NÖRAL BAĞ",
-      "description": "Derin donanım teşhisleri için Groq, Gemini, Claude, OpenAI veya yerel Ollama'yı bağlayın. UPS'iniz teknik mantıkla konuşarak her şebeke anomalisini açıklar."
-    },
-    "setup": {
-      "title": "ÇEKİRDEK BAĞLANTISI",
-      "description": "Hedef sunucu adresini yapılandırın ve AI sağlayıcınızı seçin.",
-      "server_label": "SUNUCU IP ADRESİ",
-      "api_label": "AI SAĞLAYICI & API ANAHTARI (OPSİYONEL)",
-      "button": "SİSTEMİ BAŞLAT",
-      "server_hint": "Bilgisayarınızın yerel IP adresi. Bulmak için bilgisayarda CMD açıp 'ipconfig' yazabilirsiniz.",
-      "test_button": "BAĞLANTIYI TEST ET",
-      "testing": "TEST EDİLİYOR...",
-      "test_success": "BAĞLANTI BAŞARILI! UPS TESPİT EDİLDİ",
-      "test_failed": "BAĞLANTI KURULAMADI",
-      "test_failed_desc": "15178 portuna ulaşılamadı. Windows Güvenlik Duvarı engelliyor olabilir.",
-      "firewall_title": "Windows Güvenlik Duvarı İzni (Kritik)",
-      "firewall_desc": "Windows varsayılan olarak telefonun 15178 portuna bağlanmasına izin vermez. Bilgisayarınızda PowerShell'i (Yönetici Olarak) açıp şu komutu çalıştırın:",
-      "copy_command": "KOMUTU KOPYALA",
-      "copied": "KOMUT KOPYALANDI!",
-      "proceed_anyway": "Şimdilik Atla ve Devam Et"
-    },
-    "buttons": {
-      "next": "İLERLE",
-      "back": "GERİ",
-      "skip": "ATLA",
-      "start": "ÇEKİRDEĞE GİR"
+    "ai": {
+      "title": "AI isteğe bağlı",
+      "text": "Ollama veya LM Studio kullanıyorsanız ücretsiz bağlayın. Bu adımı geçip Ayar sekmesinden de ayarlayabilirsiniz."
     }
+  },
+  "unit": {
+    "input": "Şebeke",
+    "output": "Çıkış",
+    "load": "Yük",
+    "battery": "Akü",
+    "minutes": "dk",
+    "percent": "%{{value}}",
+    "modes": {
+      "line": "Şebekede",
+      "battery": "Elektrik yok, aküde",
+      "test": "Test sürüyor",
+      "eco": "ECO modu",
+      "converter": "Dönüştürücü",
+      "bypass": "Bypass",
+      "standby": "Beklemede",
+      "fault": "Arıza",
+      "none": "Bağlantı yok"
+    },
+    "stale": "Bağlantı koptu. Ekrandaki değerler son ölçüm.",
+    "reconnect": "Yeniden bağlan",
+    "connecting": "{{ip}} adresine bağlanılıyor",
+    "change_ip": "IP'yi değiştir",
+    "unreachable": "{{ip}} yanıt vermiyor",
+    "copy": "Komutu kopyala",
+    "copied": "Kopyalandı",
+    "steps": {
+      "1": {
+        "title": "Aynı Wi-Fi",
+        "text": "Telefon ile ViewPower kurulu bilgisayar aynı ağda olmalı."
+      },
+      "2": {
+        "title": "ViewPower açık",
+        "text": "Bilgisayarda ViewPower hizmeti çalışıyor olmalı."
+      },
+      "3": {
+        "title": "Güvenlik duvarı",
+        "text": "En sık neden budur: Windows 15178 portunu engeller. PowerShell'i yönetici olarak açıp şu komutu çalıştırın."
+      },
+      "4": {
+        "title": "IP adresi",
+        "text": "Bilgisayarın adresi değişmiş olabilir. Komut isteminde ipconfig yazıp IPv4 adresine bakın."
+      }
+    },
+    "if_cut": "Şimdi kesilse",
+    "left": "Aküde kalan",
+    "last_outage": "Son kesinti {{duration}} önce",
+    "quiet_week": "7 gündür kesintisiz",
+    "minutes_long": "Dakika",
+    "mobile": "Mobil veridesiniz",
+    "mobile_text": "UPS'e ulaşmak için bilgisayarla aynı Wi-Fi'ye bağlanın. Bağlanınca ekran kendiliğinden açılır.",
+    "stale_mobile": "Mobil veridesiniz. Ekrandaki değerler son ölçüm."
+  },
+  "control": {
+    "test": "Akü testi",
+    "test_hold": "Basılı tutun",
+    "test_stop": "Testi durdur",
+    "test_wait": "Elektrik varken yapılır",
+    "test_started": "10 saniyelik test başladı.",
+    "test_stopped": "Test durduruldu.",
+    "alarm_on": "Alarm sesi açıldı.",
+    "alarm_off": "Alarm susturuldu.",
+    "failed": "UPS komutu kabul etmedi.",
+    "unreachable": "Komut gönderilemedi. ViewPower yanıt vermiyor.",
+    "login_title": "ViewPower parolası",
+    "login_text": "UPS'e komut göndermek için ViewPower yönetici parolası gerekir. Parola telefonda saklanmaz.",
+    "login_password": "Parola",
+    "login_button": "Giriş yap ve gönder",
+    "cancel": "Vazgeç",
+    "login_wrong": "Parola yanlış.",
+    "login_forbidden": "ViewPower uzaktan girişe izin vermiyor. Bu ayarı bilgisayardaki ViewPower'dan açın.",
+    "login_blocked": "Çok fazla deneme yapıldı. Biraz sonra yeniden deneyin.",
+    "alarm_title": "Alarm sesi",
+    "mute": "Alarmı sustur",
+    "alarm_turn_off": "Alarmı kapat",
+    "alarm_turn_on": "Alarmı aç"
+  },
+  "events": {
+    "week": "Son 7 gün",
+    "loading": "Kayıtlar okunuyor",
+    "error": "Kayıtlar okunamadı",
+    "retry": "Yeniden dene",
+    "locked": "Olay geçmişi Pro ile açılır",
+    "locked_text": "Kesintileri, geri gelişleri ve sürelerini gün gün gösterir.",
+    "unlock": "Pro'ya geç",
+    "today": "Bugün",
+    "yesterday": "Dün",
+    "names": {
+      "ac failure": "Elektrik kesildi",
+      "ac recovery": "Elektrik geldi",
+      "communication established": "UPS bağlandı",
+      "communication lost": "UPS bağlantısı koptu",
+      "bypass without output": "Bypass çıkışı kapalı",
+      "battery test": "Akü testi"
+    },
+    "none": "Kesinti yok",
+    "total": "Son 7 günde toplam {{duration}}",
+    "outages": "{{count}} kesinti",
+    "outage": "Kesinti",
+    "now": "sürüyor",
+    "nothing": "Bu gün kayıtlı olay yok.",
+    "hint": "Saatleri görmek için güne dokunun",
+    "sample": "Örnek"
+  },
+  "ai": {
+    "ready": "Analize hazır",
+    "working": "Ölçümler inceleniyor",
+    "no_key": "API anahtarı girilmemiş",
+    "no_data": "UPS'ten ölçüm gelmiyor",
+    "locked": "Bulut AI Pro ile açılır",
+    "privacy_local": "Ölçümler yalnızca ağınızdaki modele gönderilir.",
+    "privacy_cloud": "Ölçümler {{provider}} hizmetine gönderilir.",
+    "analyze": "Analiz et",
+    "ask": "Soru sor",
+    "report": "Rapor",
+    "clear": "Raporu sil",
+    "failed": "Analiz yapılamadı: {{error}}",
+    "done": "Rapor hazır",
+    "condition": "Durum",
+    "report_ready": "Hazır",
+    "intro": "Ölçümleri okur, durumu ve önerisini söyler.",
+    "level": {
+      "ok": "İyi",
+      "watch": "Dikkat",
+      "problem": "Sorun"
+    }
+  },
+  "providers": {
+    "ready": "Hazır",
+    "in_use": "Kullanımda",
+    "no_key": "Anahtar yok",
+    "api_key": "API anahtarı",
+    "get_key": "Anahtar al",
+    "show": "Göster",
+    "hide": "Gizle",
+    "server": "Sunucu adresi",
+    "model": "Model",
+    "test": "Dene",
+    "save": "Kaydet",
+    "saved": "Kaydedildi.",
+    "test_ok": "Bağlantı çalışıyor.",
+    "test_failed": "Bağlantı kurulamadı: {{error}}",
+    "model_hint": "Boş bırakırsanız uygulama uygun bir model seçer.",
+    "model_hint_local": "Bilgisayarınızda yüklü olan modelin adını yazın."
+  },
+  "paywall": {
+    "close": "Kapat",
+    "title": "UPS Control Pro",
+    "ai": {
+      "title": "Bulut AI",
+      "text": "Claude, OpenAI, Gemini ve 5 sağlayıcı daha"
+    },
+    "events": {
+      "title": "Olay geçmişi",
+      "text": "Kesintiler ve süreleri, gün gün"
+    },
+    "no_prices": "Fiyatlar yüklenemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.",
+    "retry": "Yeniden dene",
+    "buy": "Pro'ya geç",
+    "active": "Pro açık. Teşekkürler!",
+    "restore": "Satın alımları geri yükle",
+    "restored": "Pro geri yüklendi.",
+    "nothing": "Bu hesapta etkin bir Pro satın alımı bulunamadı.",
+    "failed": "Satın alma tamamlanamadı: {{error}}",
+    "schemes": {
+      "title": "{{count}} gövde rengi",
+      "text": "Beyaz, mavi, yeşil, sarı, pembe ve mor"
+    },
+    "own_key": "Bulut AI kendi API anahtarınızla çalışır.",
+    "lifetime": "Ömür boyu",
+    "once": "Bir kez ödersiniz, hep sizin olur",
+    "pending": "Ödemeniz onay bekliyor. Onaylanınca Pro kendiliğinden açılır.",
+    "no_store": "Mağazaya ulaşılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin."
+  },
+  "not_found": {
+    "title": "Bu ekran yok",
+    "home": "Şimdi ekranına dön"
+  },
+  "link": {
+    "waiting": "UPS'e bağlanılıyor",
+    "none": "UPS'ten ölçüm gelmiyor. Şimdi ekranında nedenini bulabilirsiniz.",
+    "open": "Şimdi ekranını aç"
   }
 }

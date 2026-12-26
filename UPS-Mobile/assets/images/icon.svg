@@ -1,6 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 24 24" fill="none" stroke="#BC00FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="2" y="2" width="20" height="20" rx="5" fill="#030303" stroke="rgba(188,0,255,0.15)"/>
-  <g transform="translate(3.6, 3.6) scale(0.7)">
-    <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs><linearGradient id="d" x1="40" y1="30" x2="216" y2="226" gradientUnits="userSpaceOnUse"><stop stop-color="#FBFAF7"/><stop offset="1" stop-color="#D3CFC6"/></linearGradient></defs>
+  <path d="M128.00 15.00A113 113 0 1 1 20.53 162.92" stroke="#FFFFFF" stroke-width="18"/>
+  <circle cx="128" cy="128" r="91" fill="url(#d)"/>
+  <circle cx="128" cy="128" r="38" fill="#141414"/>
+  <circle cx="68.08" cy="147.47" r="14" fill="#D64000"/>
 </svg>

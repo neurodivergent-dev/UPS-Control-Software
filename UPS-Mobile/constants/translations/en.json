@@ -1,257 +1,352 @@
 {
   "chat": {
-    "header": "CORE CHAT",
-    "badge": "NEURAL_LINK",
-    "placeholder": "Query the system core...",
-    "clear_title": "CLEAR_CORE_LOGS",
-    "clear_message": "This action will permanently erase all communication records from the system core. Continue?",
-    "purge": "PURGE RECORDS",
-    "abort": "ABORT",
-    "error_api": "ERROR: NO_CORE_IDENTITY_FOUND. Please go to Control Panel and insert your Groq API Key.",
-    "error_comm": "COMMUNICATION ERROR: {{error}}",
-    "status": {
-      "processing": "PROCESSING",
-      "system_core": "SYSTEM_CORE",
-      "operator": "OPERATOR"
-    }
+    "title": "Chat",
+    "back": "Back",
+    "clear": "Clear",
+    "clear_title": "Delete this chat?",
+    "clear_message": "All messages are removed from this phone.",
+    "cancel": "Cancel",
+    "placeholder": "Ask about your UPS",
+    "send": "Send",
+    "latest": "Go to latest",
+    "thinking": "Waiting for an answer",
+    "hello": "Hello. I can see the live readings of your UPS. What would you like to know?",
+    "no_key": "There is no API key for {{provider}}. Add one on the AI provider page in Settings.",
+    "failed": "No answer: {{error}}"
   },
   "settings": {
-    "header": "CONTROL PANEL",
-    "subtitle": "SYSTEM_CONFIGURATION_ACTIVE",
-    "sections": {
-      "palette": "PALETTE ENGINE",
-      "appearance": "APPEARANCE",
-      "network": "NETWORK CONFIGURATION",
-      "neural": "NEURAL LINK AUTHORIZATION",
-      "language": "INTERFACE LOCALIZATION"
-    },
-    "language": {
-      "title": "SYSTEM LANGUAGE",
-      "description": "Select the primary interface language for the UPS Control kernel.",
-      "current": "CURRENT_LOCALE",
-      "selector": "OPEN_LOCALIZATION_PORTAL"
-    },
-    "appearance": {
-      "light": "LIGHT",
-      "dark": "DARK",
-      "system": "SYSTEM"
-    },
-    "network": {
-      "description": "Define the target UPS server address to synchronize local telemetry with the hardware core.",
-      "label": "SERVER IP ADDRESS",
-      "placeholder": "e.g. 192.168.1.100",
-      "ups_model": "UPS MODEL",
-      "ups_topology": "TOPOLOGY",
-      "button": "INITIALIZE NETWORK"
-    },
-    "neural": {
-      "description": "Connect your BYOK (Bring Your Own Key) to activate Groq powered hardware diagnostics.",
-      "key_label": "API KEY",
-      "key_placeholder": "Enter Groq API Key...",
-      "model_label": "MODEL ID",
-      "model_placeholder": "Model ID...",
-      "button": "SAVE CONFIGURATION"
-    },
-    "system": {
-      "core_engine": "CORE_ENGINE",
-      "stable": "STABLE",
-      "active_atmosphere": "ACTIVE_ATMOSPHERE"
-    },
-    "toast": {
-      "title": "SECURE UPLINK ESTABLISHED",
-      "subtitle": "AI CORE CONFIGURATION SYNCHRONIZED"
-    }
-  },
-  "dashboard": {
-    "status_online": "SYSTEM ONLINE",
-    "battery": {
-      "title": "ENERGY_RESERVE",
-      "status": "STABLE",
-      "remaining": "{{hours}}H {{mins}}M REMAINING"
-    },
-    "voltage": {
-      "title": "INPUT VOLTAGE",
-      "unit": "V RMS",
-      "min": "MIN",
-      "max": "MAX",
-      "avg": "AVG",
-      "footer": "REAL-TIME AUDIT",
-      "samples": "{{count}} SAMPLES"
-    },
-    "cards": {
-      "output_voltage": "Out Voltage",
-      "system_flow": "System Flow",
-      "thermal_core": "Thermal Core",
-      "active_load": "Active Load"
-    },
-    "connection_error": {
-      "title": "CANNOT CONNECT TO UPS SERVER",
-      "target": "TARGET SERVER:",
-      "reason": "Network Error / Connection Timeout (Port 15178)",
-      "guide_title": "How to Fix (Step-by-Step)",
-      "step1_title": "Same Wi-Fi Network",
-      "step1_desc": "Your phone and the PC running ViewPower must be on the same local Wi-Fi.",
-      "step2_title": "ViewPower Running?",
-      "step2_desc": "Make sure ViewPower software is active and running in the background on your PC.",
-      "step3_title": "Windows Firewall Rule (Most Common)",
-      "step3_desc": "Windows Defender blocks port 15178 by default. Run this in PowerShell (Admin) on your PC:",
-      "step4_title": "Verify IP Address",
-      "step4_desc": "Your PC's IP address might have changed. Verify with 'ipconfig' in CMD.",
-      "copy_command": "COPY FIREWALL COMMAND",
-      "copied": "COMMAND COPIED TO CLIPBOARD!",
-      "retry_button": "RETRY CONNECTION",
-      "change_ip": "CHANGE IP ADDRESS",
-      "view_cached": "View Offline Dashboard",
-      "banner_warning": "UPS Disconnected — Showing Last Cached Data",
-      "banner_reconnect": "Reconnect"
-    }
-  },
-  "logs": {
-    "header": "EVENT HORIZON",
-    "subtitle": "TEMPORAL NODE ACTIVITY LOG",
-    "stream_badge": "REAL-TIME STREAM",
-    "section_analysis": "CRITICAL VECTOR ANALYSIS",
-    "section_history": "TEMPORAL NODE HISTORY",
-    "shield": {
-      "label": "SHIELD STATUS",
-      "text": "ALL SYSTEMS NOMINAL. NO HARDWARE BREACHES.",
-      "events_detected": "DETECTED {{count}} RECENT EVENTS"
-    },
-    "status": {
-      "info": "INFO",
-      "warn": "WARN",
-      "error": "ERROR"
+    "title": "Settings",
+    "pro_on": "Pro is active",
+    "pro_off": "Go Pro",
+    "pro_text": "Cloud AI, event history and every body color",
+    "connection": "UPS connection",
+    "ip": "IP address of the computer",
+    "ip_hint": "The computer that runs ViewPower",
+    "model": "Model",
+    "topology": "Description",
+    "save": "Save and test",
+    "link_ok": "Connected: {{port}}",
+    "link_bad": "This address does not answer. The firewall may be blocking it. Open PowerShell as administrator on the computer and run this command.",
+    "language": "Language",
+    "ai": "AI provider",
+    "help": "Help",
+    "privacy": "Privacy policy",
+    "reset": "Run setup again",
+    "faq": [
+      {
+        "q": "Which UPS models work?",
+        "a": "Any UPS whose computer software offers the ViewPower-compatible monitoring service (default port 15178), including many Voltronic and Megatec-Q1 based models."
+      },
+      {
+        "q": "How do I connect?",
+        "a": "1. Connect the UPS to the computer by USB or serial cable and run ViewPower.\n2. Put the phone and the computer on the same Wi-Fi network.\n3. Run ipconfig in the command prompt of the computer and enter the IPv4 address under UPS connection in Settings.\n4. If it does not connect, allow port 15178 in Windows Firewall."
+      },
+      {
+        "q": "What do the alarm and test controls do?",
+        "a": "They send the command to the UPS through ViewPower. The battery test runs your devices from the battery for 10 seconds. ViewPower may ask for its administrator password, which is not stored on the phone."
+      },
+      {
+        "q": "How do I connect local AI?",
+        "a": "Ollama Local and LM Studio are free. Allow network access on the computer: OLLAMA_HOST=0.0.0.0 for Ollama, \"Serve on Local Network\" for LM Studio. Then enter http://PC_IP:11434 or :1234 as the server address."
+      },
+      {
+        "q": "What does Pro include, and how do I pay?",
+        "a": "Pro opens the event history, every body color and cloud AI providers with your own API key. Live monitoring, diagnostics, hardware details and local AI are free.\nYou pay once, there is no subscription. The payment goes through your store account. After changing phones, use \"Restore purchases\" on the Pro screen."
+      },
+      {
+        "q": "Where does my data go?",
+        "a": "Readings stay on your local network. They are sent to the provider you chose only when you use AI. This app is independent and is not affiliated with, endorsed by or sponsored by ViewPower or any UPS manufacturer. Trademarks belong to their owners."
+      }
+    ],
+    "scheme": "Body color",
+    "schemes": {
+      "orange": "Orange",
+      "black": "Black",
+      "white": "White",
+      "blue": "Blue",
+      "green": "Green",
+      "yellow": "Yellow",
+      "pink": "Pink",
+      "purple": "Purple"
     }
   },
   "hardware": {
-    "header": "GRID HARDWARE",
-    "subtitle": "ONLINE UPS SERIES",
-    "info": {
-      "model": "Model Identity",
-      "topology": "Grid Topology",
-      "thermal": "Thermal Profile",
-      "interface": "System Interface"
+    "plate": {
+      "model": "Model",
+      "type": "Design",
+      "topology": "Description",
+      "phases": "Phases (in/out)",
+      "rating": "Rated voltage",
+      "port": "Port",
+      "computer": "Computer",
+      "software": "Software",
+      "current": "Output current"
     },
-    "integrity": {
-      "title": "HARDWARE INTEGRITY CHECK",
-      "description": "DEVICE: <colored>{{model}}.</colored>\nINPUT VOLTAGE STABILIZED AT {{voltage}}V RMS. TOWER-TYPE HIGH-PRECISION ONLINE GRID PROTECTION ACTIVE."
+    "types": {
+      "on-line": "Online",
+      "line-interactive": "Line-interactive",
+      "off-line": "Offline"
     },
-    "regulation": {
-      "title": "REGULATION STATUS",
-      "load": "LOAD REGULATION",
-      "sync": "BATTERY SYNC",
-      "load_value": "{{percent}}% LOAD",
-      "sync_value": "{{percent}}% SYNC"
+    "names": {
+      "ecomode": "ECO mode",
+      "converterMode": "Frequency converter",
+      "autoReboot": "Restart when power returns"
     },
-    "labels": {
-      "champ": "UPS_UNIT",
-      "online": "ONLINE_UPS"
-    }
+    "on": "On",
+    "off": "Off",
+    "unknown": "Unknown",
+    "about": "Hardware details"
   },
   "diagnostics": {
-    "header": "DIAGNOSTIC CORE",
-    "subtitle": "SECTOR 7 INTEGRITY PROTOCOL",
-    "link_strength": "LINK STRENGTH",
-    "secure": "100% SECURE",
-    "footer": "SYSTEM_KERNEL_ACTIVE // LAST_SYNC: {{time}}",
-    "status": {
-      "nominal": "NOMINAL",
-      "critical": "CRITICAL",
-      "low": "LOW"
+    "all_ok": "All readings normal",
+    "out_one": "{{count}} reading off limits",
+    "out_other": "{{count}} readings off limits",
+    "missing": "No reading",
+    "level": {
+      "ok": "Normal",
+      "low_warn": "Low",
+      "high_warn": "High",
+      "low_alarm": "Too low",
+      "high_alarm": "Too high"
     },
-    "cards": {
-      "grid_phase": {
-        "title": "UTILITY GRID PHASE",
-        "subtitle": "{{freq}}HZ GRID SYNC"
-      },
-      "thermal": {
-        "title": "THERMAL PROFILE",
-        "subtitle": "COOLING ACTIVE"
-      },
-      "load": {
-        "title": "LOAD REGULATION",
-        "subtitle": "PROCESSING TASK"
-      },
-      "capacity": {
-        "title": "CELL CAPACITY",
-        "subtitle": "{{voltage}} VDC RESERVE"
-      },
-      "backup": {
-        "title": "BACK-UP VECTOR",
-        "subtitle": "ESTIMATED ORBIT"
-      },
-      "node": {
-        "title": "NODE REGISTRY",
-        "subtitle": "CONNECTION ACTIVE"
-      }
+    "names": {
+      "input": "Mains voltage",
+      "frequency": "Mains frequency",
+      "output": "Output voltage",
+      "load": "Load",
+      "temperature": "Temperature",
+      "battery": "Battery charge",
+      "runtime": "Time left on battery"
+    },
+    "note": "The thick line on the dial of the Device screen is the normal range, drawn from general values. See the manual of your UPS for exact limits.",
+    "short": {
+      "input": "Mains",
+      "output": "Output",
+      "frequency": "Freq.",
+      "load": "Load",
+      "temperature": "Temp.",
+      "battery": "Battery"
+    },
+    "cut": "Off",
+    "units": {
+      "V": "Volts",
+      "Hz": "Hertz",
+      "°C": "Degrees",
+      "battery": "Charged",
+      "load": "In use"
     }
   },
   "tabs": {
-    "monitor": "Monitor",
-    "diagnostics": "Diagnostics",
-    "hardware": "Hardware",
-    "logs": "Logs",
-    "ai_audit": "AI Audit",
-    "control": "Control"
-  },
-  "ai_audit": {
-    "header": "CORE INTELLIGENCE",
-    "subtitle": "NEURAL LINK & SYSTEM DIAGNOSTICS",
-    "telemetry_section": "LIVE TELEMETRY",
-    "output_section": "INTELLIGENCE OUTPUT",
-    "labels": {
-      "core_health": "CORE HEALTH",
-      "grid_input": "GRID INPUT",
-      "logic_mode": "LOGIC MODE"
-    },
-    "buttons": {
-      "initiate": "INITIATE ANALYSIS",
-      "update_auth": "UPDATE AUTHENTICATION KEY",
-      "flush": "FLUSH_LOCAL_CACHE"
-    },
-    "status": {
-      "analyzing": "STREAMS INHALING...",
-      "awaiting": "AWAITING UPLINK",
-      "awaiting_sub": "INITIATE HARDWARE ANALYSIS THROUGH THE CORE HUB"
-    }
+    "now": "Now",
+    "history": "History",
+    "device": "Device",
+    "ai": "AI",
+    "settings": "Settings"
   },
   "onboarding": {
+    "step": "{{step}} / {{total}}",
+    "back": "Back",
+    "next": "Next",
+    "start": "Start",
+    "later": "Set up later",
     "welcome": {
-      "title": "UPS Control: Power Monitor",
-      "subtitle": "SECURE INTERFACE V3.1",
-      "description": "Initialize connection to the industrial power grid. Monitor, analyze, and protect your hardware with AI-enhanced precision."
+      "title": "Your UPS on your phone",
+      "text": "Watch mains voltage, load and battery live. See outages, silence the alarm and test the battery.",
+      "cut": "Try a power cut",
+      "restore": "Bring the power back"
     },
-    "features": {
-      "title": "GRID TELEMETRY",
-      "description": "Real-time auditing of voltage, load, and thermal profiles. Visualize energy flow with high-fidelity industrial animations."
+    "connect": {
+      "title": "Connect to your computer",
+      "text": "ViewPower must be running on the computer connected to the UPS. The phone must be on the same Wi-Fi network.",
+      "hint": "Run ipconfig in the command prompt of the computer and look for the IPv4 address.",
+      "test": "Test connection"
     },
-    "neural": {
-      "title": "NEURAL LINK",
-      "description": "Connect Groq, Gemini, Claude, OpenAI, or local Ollama for deep hardware diagnostics. Your UPS speaks technical logic, explaining every grid anomaly."
-    },
-    "setup": {
-      "title": "CORE UPLINK",
-      "description": "Configure the target server address and choose your AI provider.",
-      "server_label": "SERVER IP ADDRESS",
-      "api_label": "AI PROVIDER & API KEY (OPTIONAL)",
-      "button": "INITIALIZE SYSTEM",
-      "server_hint": "Local IP of your PC running ViewPower. Run 'ipconfig' in CMD to find it.",
-      "test_button": "TEST CONNECTION",
-      "testing": "TESTING...",
-      "test_success": "CONNECTION SUCCESSFUL! UPS DETECTED",
-      "test_failed": "CONNECTION FAILED",
-      "test_failed_desc": "Unable to reach port 15178. Windows Firewall might be blocking incoming traffic.",
-      "firewall_title": "Windows Firewall Permission (Critical)",
-      "firewall_desc": "Windows blocks mobile devices from reaching port 15178 by default. Run this command in PowerShell (Admin) on your PC:",
-      "copy_command": "COPY COMMAND",
-      "copied": "COMMAND COPIED!",
-      "proceed_anyway": "Skip for now & Continue"
-    },
-    "buttons": {
-      "next": "PROCEED",
-      "back": "BACK",
-      "skip": "SKIP",
-      "start": "ENTER CORE"
+    "ai": {
+      "title": "AI is optional",
+      "text": "If you use Ollama or LM Studio, connect it for free. You can also skip this and set it up later in the Settings tab."
     }
+  },
+  "unit": {
+    "input": "Mains",
+    "output": "Output",
+    "load": "Load",
+    "battery": "Battery",
+    "minutes": "min",
+    "percent": "{{value}}%",
+    "modes": {
+      "line": "On mains",
+      "battery": "Power out, on battery",
+      "test": "Testing",
+      "eco": "ECO mode",
+      "converter": "Converter",
+      "bypass": "Bypass",
+      "standby": "Standby",
+      "fault": "Fault",
+      "none": "No link"
+    },
+    "stale": "Connection lost. These are the last readings.",
+    "reconnect": "Reconnect",
+    "connecting": "Connecting to {{ip}}",
+    "change_ip": "Change IP",
+    "unreachable": "{{ip}} is not answering",
+    "copy": "Copy command",
+    "copied": "Copied",
+    "steps": {
+      "1": {
+        "title": "Same Wi-Fi",
+        "text": "The phone and the computer that runs ViewPower must be on the same network."
+      },
+      "2": {
+        "title": "ViewPower is running",
+        "text": "The ViewPower service has to be running on the computer."
+      },
+      "3": {
+        "title": "Firewall",
+        "text": "The most common cause: Windows blocks port 15178. Open PowerShell as administrator and run this command."
+      },
+      "4": {
+        "title": "IP address",
+        "text": "The address of the computer may have changed. Type ipconfig in the command prompt and look at IPv4."
+      }
+    },
+    "if_cut": "If power fails",
+    "left": "Left on battery",
+    "last_outage": "Last outage {{duration}} ago",
+    "quiet_week": "No outage in 7 days",
+    "minutes_long": "Minutes",
+    "mobile": "You are on mobile data",
+    "mobile_text": "To reach the UPS, join the same Wi-Fi as the computer. The readings then come back by themselves.",
+    "stale_mobile": "You are on mobile data. These are the last readings."
+  },
+  "control": {
+    "test": "Battery test",
+    "test_hold": "Press and hold",
+    "test_stop": "Stop test",
+    "test_wait": "Needs mains power",
+    "test_started": "The 10-second test has started.",
+    "test_stopped": "Test stopped.",
+    "alarm_on": "Alarm sound is on.",
+    "alarm_off": "Alarm muted.",
+    "failed": "The UPS did not accept the command.",
+    "unreachable": "Not sent. ViewPower is not answering.",
+    "login_title": "ViewPower password",
+    "login_text": "Sending a command to the UPS needs the ViewPower administrator password. It is not stored on the phone.",
+    "login_password": "Password",
+    "login_button": "Log in and send",
+    "cancel": "Cancel",
+    "login_wrong": "Wrong password.",
+    "login_forbidden": "ViewPower does not allow remote login. Turn it on in ViewPower on the computer.",
+    "login_blocked": "Too many attempts. Try again a little later.",
+    "alarm_title": "Alarm sound",
+    "mute": "Mute alarm",
+    "alarm_turn_off": "Turn alarm off",
+    "alarm_turn_on": "Turn alarm on"
+  },
+  "events": {
+    "week": "Last 7 days",
+    "loading": "Reading events",
+    "error": "Could not read the events",
+    "retry": "Try again",
+    "locked": "Event history opens with Pro",
+    "locked_text": "Shows outages, recoveries and how long they lasted, day by day.",
+    "unlock": "Go Pro",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "names": {
+      "ac failure": "Power went out",
+      "ac recovery": "Power is back",
+      "communication established": "UPS connected",
+      "communication lost": "UPS connection lost",
+      "bypass without output": "Bypass output is off",
+      "battery test": "Battery test"
+    },
+    "none": "No outages",
+    "total": "{{duration}} in the last 7 days",
+    "outages_one": "{{count}} outage",
+    "outages_other": "{{count}} outages",
+    "outage": "Outage",
+    "now": "now",
+    "nothing": "No events recorded on this day.",
+    "hint": "Tap a day to see the times",
+    "sample": "Sample"
+  },
+  "ai": {
+    "ready": "Ready to analyze",
+    "working": "Reading the measurements",
+    "no_key": "No API key entered",
+    "no_data": "No readings from the UPS",
+    "locked": "Cloud AI comes with Pro",
+    "privacy_local": "Readings go only to the model on your network.",
+    "privacy_cloud": "Readings are sent to {{provider}}.",
+    "analyze": "Analyze",
+    "ask": "Ask a question",
+    "report": "Report",
+    "clear": "Delete report",
+    "failed": "The analysis failed: {{error}}",
+    "done": "Report ready",
+    "condition": "Status",
+    "report_ready": "Ready",
+    "intro": "Reads the measurements and tells you the condition and its advice.",
+    "level": {
+      "ok": "Good",
+      "watch": "Watch",
+      "problem": "Problem"
+    }
+  },
+  "providers": {
+    "ready": "Ready",
+    "in_use": "In use",
+    "no_key": "No key",
+    "api_key": "API key",
+    "get_key": "Get a key",
+    "show": "Show",
+    "hide": "Hide",
+    "server": "Server address",
+    "model": "Model",
+    "test": "Test",
+    "save": "Save",
+    "saved": "Saved.",
+    "test_ok": "The connection works.",
+    "test_failed": "Could not connect: {{error}}",
+    "model_hint": "Leave empty to let the app pick a model.",
+    "model_hint_local": "Enter the name of a model installed on your computer."
+  },
+  "paywall": {
+    "close": "Close",
+    "title": "UPS Control Pro",
+    "ai": {
+      "title": "Cloud AI",
+      "text": "Claude, OpenAI, Gemini and 5 more providers"
+    },
+    "events": {
+      "title": "Event history",
+      "text": "Outages and how long they lasted, day by day"
+    },
+    "no_prices": "Prices could not be loaded. Check your internet connection and try again.",
+    "retry": "Try again",
+    "buy": "Go Pro",
+    "active": "Pro is active. Thank you!",
+    "restore": "Restore purchases",
+    "restored": "Pro has been restored.",
+    "nothing": "No active Pro purchase was found on this account.",
+    "failed": "The purchase did not complete: {{error}}",
+    "schemes": {
+      "title": "{{count}} body colors",
+      "text": "White, blue, green, yellow, pink and purple"
+    },
+    "own_key": "Cloud AI works with your own API key.",
+    "lifetime": "Lifetime",
+    "once": "Pay once, keep it for good",
+    "pending": "Your payment is waiting for approval. Pro turns on by itself once it goes through.",
+    "no_store": "The store could not be reached. Check your internet connection and try again."
+  },
+  "not_found": {
+    "title": "This screen does not exist",
+    "home": "Go to Now"
+  },
+  "link": {
+    "waiting": "Connecting to the UPS",
+    "none": "No readings from the UPS. The Now screen helps you find out why.",
+    "open": "Open Now"
   }
 }
