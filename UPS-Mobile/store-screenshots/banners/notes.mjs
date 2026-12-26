@@ -1,0 +1,15 @@
+// Release notes of the current version (500 characters at most)
+export const NOTES = {
+  'en-US': 'A completely new look: a large dial shows the minutes left on battery.\nMute the alarm and test the battery from your phone.\nHistory is now a paper log, day by day.\nReconnects by itself when you are back on Wi-Fi.\nPro is now a one-time payment, no subscription.',
+  'tr-TR': 'Yepyeni görünüm: büyük kadran aküde kalan dakikayı gösterir.\nAlarmı sustur, aküyü telefondan test et.\nGeçmiş artık gün gün kâğıt kayıt olarak görünür.\nWi-Fi geri gelince kendiliğinden bağlanır.\nPro artık tek seferlik ödeme, abonelik yok.',
+  'ja-JP': 'デザインを一新：大きなダイヤルにバッテリーの残り時間を表示。\nアラームの消音とバッテリーテストがスマートフォンから可能に。\n履歴を日ごとの記録紙で表示。\nWi-Fiに戻ると自動で再接続。\nProは買い切りになりました。定期購入はありません。',
+  'de-DE': 'Komplett neues Design: Ein großes Rad zeigt die Restminuten im Akkubetrieb.\nAlarm stummschalten und Akku testen, direkt vom Handy.\nDer Verlauf ist jetzt ein Papierprotokoll, Tag für Tag.\nVerbindet sich von selbst neu, sobald das WLAN zurück ist.\nPro ist jetzt eine einmalige Zahlung, kein Abo.',
+  'ko-KR': '완전히 새로운 디자인: 큰 다이얼에 배터리 남은 시간이 표시됩니다.\n휴대폰에서 알람을 끄고 배터리를 테스트하세요.\n기록이 날짜별 종이 기록지로 바뀌었습니다.\nWi-Fi로 돌아오면 자동으로 다시 연결됩니다.\nPro는 이제 구독 없이 한 번만 결제합니다.',
+  'fr-FR': "Nouveau design : un grand cadran affiche les minutes restantes sur batterie.\nCoupez l'alarme et testez la batterie depuis le téléphone.\nL'historique devient un relevé papier, jour après jour.\nReconnexion automatique au retour du Wi-Fi.\nPro est désormais un paiement unique, sans abonnement.",
+  'es-ES': 'Diseño totalmente nuevo: un gran dial muestra los minutos de batería restantes.\nSilencia la alarma y prueba la batería desde el móvil.\nEl historial es ahora un registro en papel, día a día.\nSe reconecta solo al volver a la red wifi.\nPro es ahora un pago único, sin suscripción.',
+  'pt-BR': 'Visual totalmente novo: um grande dial mostra os minutos restantes na bateria.\nSilencie o alarme e teste a bateria pelo celular.\nO histórico agora é um registro em papel, dia a dia.\nReconecta sozinho quando o Wi-Fi volta.\nO Pro agora é um pagamento único, sem assinatura.',
+  'it-IT': "Aspetto completamente nuovo: una grande ghiera mostra i minuti di batteria rimasti.\nSilenzia l'allarme e prova la batteria dal telefono.\nLa cronologia è ora un registro su carta, giorno per giorno.\nSi riconnette da sola quando torna il Wi-Fi.\nPro è ora un pagamento unico, senza abbonamento.",
+  'ru-RU': 'Совершенно новый вид: большой диск показывает, сколько минут осталось от батареи.\nОтключайте сигнал и проверяйте батарею с телефона.\nИстория теперь на бумажной ленте, день за днём.\nСоединение восстанавливается само, когда вернулся Wi-Fi.\nPro теперь оплачивается один раз, без подписки.',
+  'zh-CN': '全新外观：大转盘显示电池剩余分钟数。\n可用手机关闭警报并测试电池。\n历史记录改为按天查看的纸带。\n回到 Wi-Fi 后自动重新连接。\nPro 现为一次性付费，无需订阅。',
+  id: 'Tampilan baru sepenuhnya: dial besar menunjukkan sisa menit baterai.\nMatikan alarm dan tes baterai dari ponsel.\nRiwayat kini berupa catatan kertas, hari demi hari.\nTersambung lagi sendiri saat Wi-Fi kembali.\nPro kini cukup bayar sekali, tanpa langganan.',
+};

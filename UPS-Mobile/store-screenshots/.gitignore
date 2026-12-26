@@ -1,0 +1,4 @@
+# Can be rendered again with banners/render.mjs, or is only a local copy of the old listing
+play-upload/
+play-backup-*/
+overview-*.png

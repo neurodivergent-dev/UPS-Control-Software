@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/images/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#020617"
+      "backgroundColor": "#D64000"
     },
     "ios": {
       "supportsTablet": true,
@@ -24,13 +24,13 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#020617"
+        "monochromeImage": "./assets/images/monochrome-icon.png",
+        "backgroundColor": "#D64000"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.metaframe.upscore",
       "softwareKeyboardLayoutMode": "resize",
-      "usesCleartextTraffic": true,
-      "versionCode": 4
+      "versionCode": 5
     },
     "web": {
       "bundler": "metro",
@@ -41,6 +41,7 @@
       "expo-router",
       "expo-font",
       "expo-web-browser",
+      "expo-iap",
       [
         "expo-build-properties",
         {

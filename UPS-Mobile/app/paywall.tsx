@@ -1,529 +1,247 @@
-import React, { useState, useEffect } from 'react';
-import {
-  StyleSheet,
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import * as Haptics from 'expo-haptics';
-import {
-  X,
-  Crown,
-  Brain,
-  History,
-  Palette,
-  Check,
-  RotateCcw,
-  Sparkles,
-} from 'lucide-react-native';
-import { useTheme } from '../contexts/ThemeContext';
+import Svg, { Path, Rect } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
+import { X } from 'lucide-react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
+import { font, space, type, useDesign } from '../constants/design';
+import { BLACK, SchemeId, schemes } from '../constants/schemes';
 import { useSubscription } from '../contexts/SubscriptionContext';
+import { DialMark } from '../components/device/Dial';
+import { Key } from '../components/device/Key';
+import { Screen } from '../components/device/Screen';
+import { Speaker } from '../components/device/Speaker';
+
+const PRIVACY_URL = 'https://metaframe-labs.github.io/PrivacyPolicy/';
+const PRO_SCHEMES = (Object.keys(schemes) as SchemeId[]).filter((id) => schemes[id].pro);
+
+/** Width of the device part that stands before each feature. */
+const PART = 116;
+
+/** A short piece of the recorder paper from the history screen, feeding step-by-step out of the slot. */
+const Paper: React.FC = () => {
+  const d = useDesign();
+  const reduced = useReducedMotion();
+  const feed = useSharedValue(0);
+
+  useEffect(() => {
+    if (reduced) return;
+    feed.value = withRepeat(
+      withSequence(
+        withTiming(0, { duration: 450 }),
+        withTiming(-10, { duration: 360, easing: Easing.out(Easing.cubic) }),
+        withTiming(-10, { duration: 500 }),
+        withTiming(-20, { duration: 360, easing: Easing.out(Easing.cubic) }),
+        withTiming(-20, { duration: 500 }),
+        withTiming(0, { duration: 600, easing: Easing.inOut(Easing.cubic) }),
+      ),
+      -1,
+      false,
+    );
+  }, [feed, reduced]);
+
+  const paperStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: feed.value }],
+  }));
+
+  const teeth = Array.from({ length: 10 }, (_, i) => `L${96 - (i + 0.5) * 9.6} 121L${96 - (i + 1) * 9.6} 116`).join('');
+  return (
+    <View style={styles.log}>
+      <View style={[styles.slot, d.paper === BLACK && { borderWidth: 1, borderColor: d.idle }]} />
+      <View style={styles.strip}>
+        <Animated.View style={paperStyle}>
+          <Svg width={96} height={121}>
+            <Path d={`M0 0H96V116${teeth}Z`} fill="#F4F2EC" />
+            {[20, 40, 60, 80, 100].map((y) => <Rect key={y} x={12} y={y - 2} width={72} height={4} fill="#141414" />)}
+            <Rect x={60} y={30} width={7} height={20} fill="#D64000" />
+            <Rect x={27} y={50} width={7} height={20} fill="#D64000" />
+            <Rect x={52} y={70} width={7} height={20} fill="#D64000" />
+          </Svg>
+        </Animated.View>
+        <LinearGradient colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={styles.shade} />
+      </View>
+    </View>
+  );
+};
+
+const BodyTile: React.FC<{ id: SchemeId; index: number; total: number }> = ({ id, index, total }) => {
+  const reduced = useReducedMotion();
+  const pulse = useSharedValue(0);
+
+  useEffect(() => {
+    if (reduced) return;
+    const stepMs = 520;
+    const restMs = Math.max(0, (total - 1) * stepMs);
+    pulse.value = withDelay(
+      index * stepMs,
+      withRepeat(
+        withSequence(
+          withTiming(1, { duration: 220, easing: Easing.out(Easing.cubic) }),
+          withTiming(0, { duration: 300, easing: Easing.inOut(Easing.cubic) }),
+          withTiming(0, { duration: restMs }),
+        ),
+        -1,
+        false,
+      ),
+    );
+  }, [index, pulse, reduced, total]);
+
+  const tileStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 + pulse.value * 0.1 }, { translateY: -pulse.value * 2 }],
+  }));
+
+  const dialStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${pulse.value * 45}deg` }],
+  }));
+
+  return (
+    <Animated.View style={[styles.body, { backgroundColor: schemes[id].body }, tileStyle]}>
+      <Animated.View style={dialStyle}>
+        <DialMark size={22} color={schemes[id].print} />
+      </Animated.View>
+    </Animated.View>
+  );
+};
+
+const Bodies: React.FC = () => (
+  <View style={styles.bodies}>
+    {PRO_SCHEMES.map((id, i) => (
+      <BodyTile key={id} id={id} index={i} total={PRO_SCHEMES.length} />
+    ))}
+  </View>
+);
+
+const PARTS = { ai: <Speaker size={PART} speaking />, events: <Paper />, schemes: <Bodies /> };
 
 export default function PaywallScreen() {
-  const insets = useSafeAreaInsets();
-  const { i18n } = useTranslation();
-  const isTr = i18n.language === 'tr';
-  const { theme, isDark, palette } = useTheme();
-  const {
-    isPro,
-    isConfigured,
-    configError,
-    isPurchasing,
-    packages,
-    purchasePackage,
-    restorePurchases,
-    refreshStatus,
-    enableDevPro,
-    disableDevPro,
-  } = useSubscription();
-
-  const [selectedIdx, setSelectedIdx] = useState(0);
+  const d = useDesign();
+  const { t } = useTranslation();
+  const { isPro, isReady, isPurchasing, price, buy, refresh, enableDevPro, disableDevPro } = useSubscription();
+  const [message, setMessage] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
-    refreshStatus();
-  }, [refreshStatus]);
+    refresh();
+  }, [refresh]);
 
-  useEffect(() => {
-    if (packages.length > 1) {
-      const annualIndex = packages.findIndex(
-        (p) => p.packageType === 'ANNUAL' || p.identifier.toLowerCase().includes('annual')
-      );
-      if (annualIndex >= 0) setSelectedIdx(annualIndex);
-    }
-  }, [packages]);
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
 
-  const features = isTr
-    ? [
-        {
-          icon: Brain,
-          title: 'Bulut AI Sağlayıcıları (BYOK)',
-          desc: 'Groq, Gemini, Claude, OpenAI, xAI, DeepSeek ve OpenRouter ile sınırsız sohbet ve analiz (Ollama & LM Studio ücretsiz).',
-        },
-        {
-          icon: History,
-          title: 'Tam Olay Kayıtları Geçmişi',
-          desc: 'Şebeke kesintileri, voltaj dalgalanmaları ve tüm UPS olay geçmişine tam erişim.',
-        },
-        {
-          icon: Palette,
-          title: '30+ Premium Tema & Kart Işınları',
-          desc: 'Tüm cyberpunk/neon renk paletleri ve dönen lazer çerçeve efekti.',
-        },
-      ]
-    : [
-        {
-          icon: Brain,
-          title: 'Cloud AI Providers (BYOK)',
-          desc: 'Unlock Groq, Gemini, Claude, OpenAI, xAI, DeepSeek & OpenRouter (Ollama & LM Studio stay free).',
-        },
-        {
-          icon: History,
-          title: 'Full Event Logs History',
-          desc: 'Complete access to grid outages, voltage anomalies, and UPS event timeline.',
-        },
-        {
-          icon: Palette,
-          title: '30+ Premium Themes & Glow Rays',
-          desc: 'Unlock every neon/cyberpunk palette and rotating border glow effects.',
-        },
-      ];
-
-  const handlePurchase = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    if (packages.length === 0) {
-      Alert.alert(
-        isTr ? 'Paket Bulunamadı' : 'No Packages Available',
-        configError
-          ? configError
-          : isConfigured
-            ? isTr
-              ? 'RevenueCat bağlandı ancak aktif bir Offering/Package bulunamadı. RevenueCat panelinde Test Store veya Google Play ürününü Current Offering olarak ekleyin.'
-              : 'RevenueCat is configured, but no active Offering/Package was returned. Make sure an Offering with packages is set as Current in RevenueCat.'
-            : isTr
-              ? 'RevenueCat native modülü başlatılamadı (Expo Go yerine dev/release build gerekir).'
-              : 'RevenueCat native SDK could not initialize (requires a dev/release build, not Expo Go).'
-      );
-      return;
-    }
-
-    const pkg = packages[selectedIdx] || packages[0];
-    const res = await purchasePackage(pkg);
-    if (res.success) {
+  const purchase = async () => {
+    setMessage(null);
+    const result = await buy();
+    if (result.status === 'done') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.back();
-    } else if (res.error) {
+      close();
+    } else if (result.status === 'pending') {
+      setMessage(t('paywall.pending'));
+    } else if (result.status === 'failed') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert(isTr ? 'Satın Alma Hatası' : 'Purchase Error', res.error);
+      setMessage(t('paywall.failed', { error: result.error }));
     }
   };
 
-  const handleRestore = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const res = await restorePurchases();
-    if (res.isPro) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert(
-        isTr ? 'Geri Yüklendi' : 'Restored',
-        isTr ? 'Pro üyeliğiniz aktif edildi.' : 'Your Pro membership has been restored.'
-      );
-      router.back();
-    } else {
-      Alert.alert(
-        isTr ? 'Bilgi' : 'Info',
-        res.error || (isTr ? 'Aktif Pro aboneliği bulunamadı.' : 'No active Pro subscription found.')
-      );
-    }
+  const restore = async () => {
+    setMessage(null);
+    const pro = await refresh();
+    setMessage(t(pro ? 'paywall.restored' : pro === null ? 'paywall.no_store' : 'paywall.nothing'));
+  };
+
+  const retry = async () => {
+    setRetrying(true);
+    await refresh();
+    setRetrying(false);
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <LinearGradient
-        colors={[palette.primary + '25', 'transparent']}
-        style={styles.topGlow}
-      />
-
-      <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 28 },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.topBar}>
-          <View style={[styles.proPill, { backgroundColor: palette.primary + '20', borderColor: palette.primary + '50' }]}>
-            <Crown size={14} color={palette.primary} />
-            <Text style={[styles.proPillText, { color: palette.primary }]}>
-              UPS CONTROL PRO
-            </Text>
-          </View>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={[
-              styles.closeBtn,
-              { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' },
-            ]}
-          >
-            <X size={20} color={theme.colors.text.primary} />
-          </TouchableOpacity>
-        </View>
-
-        <Text style={[styles.title, { color: theme.colors.text.primary }]}>
-          {isTr ? 'Tam Kontrolün Kilidini Aç' : 'Unlock Full Power Control'}
-        </Text>
-        <Text style={[styles.subtitle, { color: theme.colors.text.tertiary }]}>
-          {isTr
-            ? 'AI donanım analizi, tam olay geçmişi ve tüm özel temalarla UPS yönetimini zirveye taşı.'
-            : 'Take UPS monitoring further with AI diagnostics, full event history, and all custom themes.'}
-        </Text>
-
-        <View style={styles.featuresList}>
-          {features.map((feat, i) => {
-            const Icon = feat.icon;
-            return (
-              <View
-                key={i}
-                style={[
-                  styles.featureCard,
-                  {
-                    backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)',
-                    borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
-                  },
-                ]}
-              >
-                <View style={[styles.featureIcon, { backgroundColor: palette.primary + '1A' }]}>
-                  <Icon size={20} color={palette.primary} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.featureTitle, { color: theme.colors.text.primary }]}>
-                    {feat.title}
-                  </Text>
-                  <Text style={[styles.featureDesc, { color: theme.colors.text.tertiary }]}>
-                    {feat.desc}
-                  </Text>
-                </View>
-              </View>
-            );
-          })}
-        </View>
-
-        {/* Packages */}
-        <View style={styles.packagesList}>
-          {packages.length > 0 ? (
-            packages.map((pkg, idx) => {
-              const selected = idx === selectedIdx;
-              return (
-                <TouchableOpacity
-                  key={pkg.identifier}
-                  activeOpacity={0.8}
-                  onPress={() => setSelectedIdx(idx)}
-                  style={[
-                    styles.packageCard,
-                    {
-                      borderColor: selected ? palette.primary : theme.colors.border,
-                      backgroundColor: selected
-                        ? palette.primary + '12'
-                        : isDark
-                          ? 'rgba(255,255,255,0.02)'
-                          : 'rgba(0,0,0,0.02)',
-                    },
-                  ]}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.pkgTitle, { color: theme.colors.text.primary }]}>
-                      {pkg.product.title}
-                    </Text>
-                    <Text style={[styles.pkgDesc, { color: theme.colors.text.tertiary }]}>
-                      {pkg.product.description}
-                    </Text>
-                  </View>
-                  <Text style={[styles.pkgPrice, { color: palette.primary }]}>
-                    {pkg.product.priceString}
-                  </Text>
-                  <View
-                    style={[
-                      styles.pkgCheck,
-                      {
-                        backgroundColor: selected ? palette.primary : 'transparent',
-                        borderColor: selected ? palette.primary : theme.colors.border,
-                      },
-                    ]}
-                  >
-                    {selected && <Check size={12} color="#fff" strokeWidth={3} />}
-                  </View>
-                </TouchableOpacity>
-              );
-            })
-          ) : (
-            <View
-              style={[
-                styles.packageCard,
-                {
-                  borderColor: palette.primary + '50',
-                  backgroundColor: palette.primary + '10',
-                },
-              ]}
-            >
-              <Sparkles size={18} color={palette.primary} />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.pkgTitle, { color: theme.colors.text.primary }]}>
-                  {isTr ? 'UPS Control Pro Planı' : 'UPS Control Pro Plan'}
-                </Text>
-                <Text style={[styles.pkgDesc, { color: theme.colors.text.tertiary }]}>
-                  {isTr
-                    ? 'Google Play / RevenueCat ürünleri bağlandığında fiyatlar burada otomatik görünür.'
-                    : 'Live pricing appears here automatically once RevenueCat offerings are linked.'}
-                </Text>
-              </View>
+    <Screen
+      bare
+      title={t('paywall.title')}
+      action={<Key label={t('paywall.close')} height={48} onPress={close} style={styles.close}>{(color) => <X size={24} color={color} />}</Key>}
+    >
+      <View>
+        {(['ai', 'events', 'schemes'] as const).map((id, i) => (
+          <View key={id} style={[styles.feature, i > 0 && { borderTopWidth: 1, borderColor: d.idle }]}>
+            <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={styles.part}>{PARTS[id]}</View>
+            <View accessible style={styles.flex}>
+              <Text style={[styles.name, { color: d.ink }]}>{t(`paywall.${id}.title`, { count: PRO_SCHEMES.length })}</Text>
+              <Text style={[styles.text, { color: d.ink }]}>{t(`paywall.${id}.text`)}</Text>
             </View>
-          )}
-        </View>
-
-        {isPro ? (
-          <View style={[styles.activeBanner, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
-            <Check size={18} color="#10b981" />
-            <Text style={styles.activeBannerText}>
-              {isTr ? 'Pro Üyeliğiniz Aktif' : 'Pro Membership Active'}
-            </Text>
           </View>
-        ) : (
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={handlePurchase}
-            disabled={isPurchasing}
-            style={styles.ctaWrap}
-          >
-            <LinearGradient
-              colors={palette.gradient as [string, string]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.ctaButton}
-            >
-              {isPurchasing ? (
-                <ActivityIndicator size="small" color="#fff" />
-              ) : (
-                <>
-                  <Crown size={18} color="#fff" />
-                  <Text style={styles.ctaText}>
-                    {isTr ? 'PRO’YA GEÇ' : 'UPGRADE TO PRO'}
-                  </Text>
-                </>
-              )}
-            </LinearGradient>
-          </TouchableOpacity>
+        ))}
+      </View>
+
+      {isPro ? (
+        <Text style={[styles.name, styles.centre, { color: d.ink }]}>{t('paywall.active')}</Text>
+      ) : price ? (
+        <>
+          <View accessible style={styles.offer}>
+            <View style={styles.flex}>
+              <Text style={[styles.name, { color: d.ink }]}>{t('paywall.lifetime')}</Text>
+              <Text style={[styles.text, { color: d.ink }]}>{t('paywall.once')}</Text>
+            </View>
+            <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} style={[styles.price, { color: d.ink }]}>{price}</Text>
+          </View>
+          <Key accent label={t('paywall.buy')} height={68} busy={isPurchasing} onPress={purchase} />
+          <Text style={[styles.note, { color: d.ink }]}>{t('paywall.own_key')}</Text>
+        </>
+      ) : isReady ? (
+        <>
+          <Text style={[styles.text, styles.centre, { color: d.ink }]}>{t('paywall.no_prices')}</Text>
+          <Key accent label={t('paywall.retry')} height={68} busy={retrying} onPress={retry} />
+        </>
+      ) : (
+        <ActivityIndicator color={d.ink} />
+      )}
+
+      {message && <Text accessibilityLiveRegion="polite" style={[styles.text, styles.centre, { color: d.ink }]}>{message}</Text>}
+
+      {__DEV__ && <Key label={isPro ? 'DEV: Pro off' : 'DEV: Pro on'} onPress={isPro ? disableDevPro : enableDevPro} />}
+
+      <View style={styles.foot}>
+        {!isPro && (
+          <Pressable accessibilityRole="button" disabled={isPurchasing} onPress={restore} style={styles.link}>
+            <Text style={[styles.small, { color: d.ink }]}>{t('paywall.restore')}</Text>
+          </Pressable>
         )}
-
-        <TouchableOpacity
-          onPress={handleRestore}
-          disabled={isPurchasing}
-          style={styles.restoreBtn}
-        >
-          <RotateCcw size={14} color={theme.colors.text.tertiary} />
-          <Text style={[styles.restoreText, { color: theme.colors.text.tertiary }]}>
-            {isTr ? 'Satın Alımları Geri Yükle' : 'Restore Purchases'}
-          </Text>
-        </TouchableOpacity>
-
-        {__DEV__ && (
-          <TouchableOpacity
-            onPress={() => {
-              if (isPro) {
-                disableDevPro();
-              } else {
-                enableDevPro();
-                router.back();
-              }
-            }}
-            style={styles.restoreBtn}
-          >
-            <Text style={[styles.restoreText, { color: isPro ? '#EF4444' : palette.primary }]}>
-              {isPro
-                ? (isTr ? 'DEV: Pro Üyeliği Kaldır' : 'DEV: Revoke Test Pro')
-                : (isTr ? 'DEV: Test Pro Aktifleştir' : 'DEV: Activate Test Pro')}
-            </Text>
-          </TouchableOpacity>
-        )}
-
-        <View style={{ alignItems: 'center', marginTop: 12, gap: 6 }}>
-          <TouchableOpacity
-            onPress={() => Linking.openURL('https://metaframe-labs.github.io/PrivacyPolicy/')}
-            hitSlop={{ top: 6, bottom: 6, left: 10, right: 10 }}
-          >
-            <Text style={{ color: palette.primary, fontFamily: 'Outfit_600SemiBold', fontSize: 12, textDecorationLine: 'underline' }}>
-              {isTr ? 'Gizlilik Politikası (Privacy Policy)' : 'Privacy Policy'}
-            </Text>
-          </TouchableOpacity>
-          <Text style={{ color: theme.colors.text.tertiary, fontFamily: 'Outfit_500Medium', fontSize: 11 }}>
-            Built by MetaFrame Labs
-          </Text>
-        </View>
-      </ScrollView>
-    </View>
+        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_URL)} style={styles.link}>
+          <Text style={[styles.small, { color: d.ink }]}>{t('settings.privacy')}</Text>
+        </Pressable>
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  topGlow: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 260,
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    flexGrow: 1,
-  },
-  topBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  proPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    borderWidth: 1,
-  },
-  proPillText: {
-    fontFamily: 'Outfit_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 1.2,
-  },
-  closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  title: {
-    fontFamily: 'Outfit_900Black',
-    fontSize: 28,
-    letterSpacing: -0.5,
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontFamily: 'Outfit_500Medium',
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 24,
-  },
-  featuresList: {
-    gap: 12,
-    marginBottom: 24,
-  },
-  featureCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    padding: 16,
-    borderRadius: 18,
-    borderWidth: 1,
-  },
-  featureIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  featureTitle: {
-    fontFamily: 'Outfit_700Bold',
-    fontSize: 14,
-    marginBottom: 3,
-  },
-  featureDesc: {
-    fontFamily: 'Outfit_400Regular',
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  packagesList: {
-    gap: 10,
-    marginBottom: 22,
-  },
-  packageCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 1.5,
-  },
-  pkgTitle: {
-    fontFamily: 'Outfit_700Bold',
-    fontSize: 15,
-  },
-  pkgDesc: {
-    fontFamily: 'Outfit_400Regular',
-    fontSize: 12,
-    marginTop: 2,
-  },
-  pkgPrice: {
-    fontFamily: 'Outfit_800ExtraBold',
-    fontSize: 16,
-  },
-  pkgCheck: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 1.5,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  ctaWrap: {
-    borderRadius: 16,
-    overflow: 'hidden',
-    marginBottom: 14,
-  },
-  ctaButton: {
-    height: 54,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 10,
-  },
-  ctaText: {
-    color: '#FFFFFF',
-    fontFamily: 'Outfit_900Black',
-    fontSize: 14,
-    letterSpacing: 1.2,
-  },
-  activeBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 16,
-    marginBottom: 14,
-  },
-  activeBannerText: {
-    color: '#10b981',
-    fontFamily: 'Outfit_800ExtraBold',
-    fontSize: 14,
-  },
-  restoreBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-  },
-  restoreText: {
-    fontFamily: 'Outfit_600SemiBold',
-    fontSize: 12,
-  },
+  flex: { flex: 1 },
+  close: { width: 48 },
+  text: { fontFamily: font.regular, fontSize: type.label, lineHeight: 24 },
+  centre: { textAlign: 'center' },
+  name: { fontFamily: font.bold, fontSize: 22, lineHeight: 30, letterSpacing: -0.4 },
+  feature: { flexDirection: 'row', alignItems: 'center', gap: space.l, paddingVertical: 14 },
+  part: { width: PART, alignItems: 'center' },
+  log: { width: 112, alignItems: 'center' },
+  slot: { width: 112, height: 12, borderRadius: 6, backgroundColor: '#0C0C0C' },
+  strip: { marginTop: -6, height: 101, overflow: 'hidden' },
+  shade: { position: 'absolute', left: 0, right: 0, top: 0, height: 14 },
+  bodies: { width: PART, flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  body: { width: 34, height: 48, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', alignItems: 'center', justifyContent: 'center', boxShadow: '0px 3px 5px rgba(0,0,0,0.3)' },
+  offer: { flexDirection: 'row', alignItems: 'center', gap: space.m },
+  price: { flexShrink: 1, fontFamily: font.bold, fontSize: 34, lineHeight: 42, letterSpacing: -0.8 },
+  note: { fontFamily: font.regular, fontSize: 16, lineHeight: 22, textAlign: 'center' },
+  foot: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.s },
+  link: { minHeight: 48, justifyContent: 'center' },
+  small: { fontFamily: font.regular, fontSize: 16, lineHeight: 22, textDecorationLine: 'underline' },
 });

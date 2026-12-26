@@ -1,5 +1,5 @@
 import FontAwesome from '@expo/vector-icons/FontAwesome';
-import { useFonts, Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold, Outfit_900Black } from '@expo-google-fonts/outfit';
+import { useFonts } from 'expo-font';
 import { Stack, router, useRootNavigationState } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
@@ -32,12 +32,8 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const [loaded, error] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
-    Outfit_400Regular,
-    Outfit_500Medium,
-    Outfit_600SemiBold,
-    Outfit_700Bold,
-    Outfit_800ExtraBold,
-    Outfit_900Black,
+    InstrumentSans: require('../assets/fonts/InstrumentSans-Regular.ttf'),
+    'InstrumentSans-Bold': require('../assets/fonts/InstrumentSans-Bold.ttf'),
     ...FontAwesome.font,
   });
 
@@ -101,6 +97,10 @@ function RootLayoutNav() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
               <Stack.Screen name="chat" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen name="connection" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen name="hardware-details" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen name="providers" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen name="help" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
               <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
             </Stack>

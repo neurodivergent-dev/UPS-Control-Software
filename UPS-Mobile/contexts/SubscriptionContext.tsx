@@ -1,33 +1,29 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { Platform } from 'react-native';
-import Purchases, {
-  CustomerInfo,
-  LOG_LEVEL,
-  PurchasesOffering,
-  PurchasesPackage,
-} from 'react-native-purchases';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AppState, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  ErrorCode, fetchProducts, finishTransaction, getAvailablePurchases, initConnection, Purchase, purchaseErrorListener,
+  purchaseUpdatedListener, requestPurchase,
+} from 'expo-iap';
 
-// RevenueCat Entitlement ID configured in your RevenueCat dashboard
-export const PRO_ENTITLEMENT_ID = 'pro';
+/** The one-time product in the Play Console. */
+export const PRO_PRODUCT_ID = 'lifetime';
 
-// Set EXPO_PUBLIC_RC_ANDROID_KEY / EXPO_PUBLIC_RC_IOS_KEY in .env (and EAS Environment Variables for cloud builds)
-const RC_API_KEY = Platform.select({
-  android: process.env.EXPO_PUBLIC_RC_ANDROID_KEY || '',
-  ios: process.env.EXPO_PUBLIC_RC_IOS_KEY || '',
-  default: '',
-});
+const CACHE = '@ups_pro_owned';
+const STORE = Platform.OS === 'android' || Platform.OS === 'ios';
+
+export type BuyResult = { status: 'done' | 'pending' | 'cancelled' } | { status: 'failed'; error: string };
 
 interface SubscriptionContextType {
   isPro: boolean;
+  /** The first answer of the store is in, or it could not be reached. */
   isReady: boolean;
-  isConfigured: boolean;
-  configError: string | null;
   isPurchasing: boolean;
-  currentOffering: PurchasesOffering | null;
-  packages: PurchasesPackage[];
-  purchasePackage: (pkg: PurchasesPackage) => Promise<{ success: boolean; error?: string }>;
-  restorePurchases: () => Promise<{ success: boolean; isPro: boolean; error?: string }>;
-  refreshStatus: () => Promise<void>;
+  /** As the store writes it, with the currency. */
+  price: string | null;
+  buy: () => Promise<BuyResult>;
+  /** Reads price and purchases again. True or false tells whether Pro is owned, null that the store did not answer. */
+  refresh: () => Promise<boolean | null>;
   enableDevPro: () => void;
   disableDevPro: () => void;
 }
@@ -35,186 +31,125 @@ interface SubscriptionContextType {
 const SubscriptionContext = createContext<SubscriptionContextType | undefined>(undefined);
 
 export function SubscriptionProvider({ children }: { children: React.ReactNode }) {
-  const [isPro, setIsPro] = useState(false);
+  const [owned, setOwned] = useState(false);
+  const [devOverride, setDevOverride] = useState<boolean | null>(null);
   const [isReady, setIsReady] = useState(false);
   const [isPurchasing, setIsPurchasing] = useState(false);
-  const [currentOffering, setCurrentOffering] = useState<PurchasesOffering | null>(null);
-  const [packages, setPackages] = useState<PurchasesPackage[]>([]);
-  const [isConfigured, setIsConfigured] = useState(false);
-  const [configError, setConfigError] = useState<string | null>(null);
-  const [devOverride, setDevOverride] = useState<boolean | null>(null);
+  const [price, setPrice] = useState<string | null>(null);
+  const answer = useRef<((result: BuyResult) => void) | null>(null);
+  const priced = useRef(false);
+  /** The store has spoken, so the saved state no longer counts. */
+  const known = useRef(false);
 
-  const applyCustomerInfo = useCallback((info: CustomerInfo | null | undefined) => {
-    const hasNamedEntitlement = Boolean(info?.entitlements?.active?.[PRO_ENTITLEMENT_ID]);
-    const hasAnyEntitlement = Object.keys(info?.entitlements?.active || {}).length > 0;
-    const hasActiveSub = (info?.activeSubscriptions?.length ?? 0) > 0;
-    const hasNonSubTx = (info?.nonSubscriptionTransactions?.length ?? 0) > 0;
-    const active = hasNamedEntitlement || hasAnyEntitlement || hasActiveSub || hasNonSubTx;
-    if (devOverride === null) {
-      setIsPro(active);
-    }
-    return active;
-  }, [devOverride]);
+  const remember = useCallback((pro: boolean) => {
+    known.current = true;
+    setOwned(pro);
+    AsyncStorage.setItem(CACHE, String(pro)).catch(() => {});
+  }, []);
 
-  const extractPackages = (offerings: Awaited<ReturnType<typeof Purchases.getOfferings>>) => {
-    const current = offerings.current ?? Object.values(offerings.all || {})[0] ?? null;
-    setCurrentOffering(current);
-    setPackages(current?.availablePackages ?? []);
-  };
-
-  const refreshStatus = useCallback(async () => {
-    if (!isConfigured) return;
+  /** Google refunds a purchase that is not acknowledged within three days. A failure is tried again at the next refresh. */
+  const accept = useCallback(async (purchase: Purchase) => {
+    if ('isAcknowledgedAndroid' in purchase && purchase.isAcknowledgedAndroid) return;
     try {
-      const [info, offerings] = await Promise.all([
-        Purchases.getCustomerInfo(),
-        Purchases.getOfferings(),
-      ]);
-      applyCustomerInfo(info);
-      extractPackages(offerings);
-      setConfigError(null);
-    } catch (e: any) {
-      setConfigError(e?.message || 'Failed to load offerings');
-      console.warn('RevenueCat refresh failed:', e);
+      await finishTransaction({ purchase, isConsumable: false });
+    } catch (e) {
+      console.warn('Purchase not acknowledged yet:', e);
     }
-  }, [applyCustomerInfo, isConfigured]);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    if (!STORE) return null;
+    try {
+      await initConnection();
+      if (!priced.current) {
+        // A missing price must not keep the purchases from being read
+        const products = await fetchProducts({ skus: [PRO_PRODUCT_ID], type: 'in-app' }).catch(() => null);
+        const found = products?.find((p) => p.id === PRO_PRODUCT_ID);
+        if (found) {
+          priced.current = true;
+          setPrice(found.displayPrice);
+        }
+      }
+      // Everything this app has ever sold is Pro, so any paid purchase counts
+      const paid = (await getAvailablePurchases()).filter((p) => p.purchaseState === 'purchased');
+      remember(paid.length > 0);
+      await Promise.all(paid.map(accept));
+      return paid.length > 0;
+    } catch (e) {
+      console.warn('Store not reached:', e);
+      return null;
+    }
+  }, [accept, remember]);
 
   useEffect(() => {
-    let mounted = true;
-    const init = async () => {
-      if (!RC_API_KEY || Platform.OS === 'web') {
-        setConfigError(Platform.OS === 'web' ? 'Web is not supported' : 'Missing RevenueCat API key');
-        setIsReady(true);
-        return;
-      }
-
-      try {
-        if (__DEV__) {
-          Purchases.setLogLevel(LOG_LEVEL.WARN);
-        }
-        Purchases.configure({ apiKey: RC_API_KEY });
-        if (!mounted) return;
-        setIsConfigured(true);
-
-        const [info, offerings] = await Promise.all([
-          Purchases.getCustomerInfo(),
-          Purchases.getOfferings(),
-        ]);
-        if (!mounted) return;
-        applyCustomerInfo(info);
-        extractPackages(offerings);
-        setConfigError(null);
-      } catch (e: any) {
-        if (mounted) {
-          setConfigError(e?.message || 'RevenueCat native module unavailable');
-        }
-        console.warn('RevenueCat init skipped:', e);
-      } finally {
-        if (mounted) setIsReady(true);
-      }
-    };
-
-    init();
-
-    const listener = (info: CustomerInfo) => {
-      if (mounted) applyCustomerInfo(info);
-    };
-    if (RC_API_KEY && Platform.OS !== 'web') {
-      Purchases.addCustomerInfoUpdateListener(listener);
+    AsyncStorage.getItem(CACHE).then((saved) => {
+      if (!known.current && saved === 'true') setOwned(true);
+    }).catch(() => {});
+    if (!STORE) {
+      setIsReady(true);
+      return;
     }
 
+    const settle = (result: BuyResult) => {
+      answer.current?.(result);
+      answer.current = null;
+    };
+    const bought = purchaseUpdatedListener((purchase) => {
+      if (purchase.purchaseState === 'purchased') {
+        remember(true);
+        accept(purchase);
+        settle({ status: 'done' });
+      } else {
+        settle({ status: 'pending' });
+      }
+    });
+    const failed = purchaseErrorListener((error) => {
+      if (error.code === ErrorCode.UserCancelled) settle({ status: 'cancelled' });
+      else if (error.code === ErrorCode.Pending || error.code === ErrorCode.DeferredPayment) settle({ status: 'pending' });
+      else if (error.code === ErrorCode.AlreadyOwned) refresh().then((pro) => settle(pro ? { status: 'done' } : { status: 'failed', error: error.message }));
+      else settle({ status: 'failed', error: error.message });
+    });
+    refresh().finally(() => setIsReady(true));
+    // Catches a pending payment that went through, a refund, and an acknowledgement that failed
+    const active = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && !answer.current) refresh();
+    });
     return () => {
-      mounted = false;
-      if (RC_API_KEY && Platform.OS !== 'web') {
-        Purchases.removeCustomerInfoUpdateListener(listener);
-      }
+      bought.remove();
+      failed.remove();
+      active.remove();
     };
-  }, [applyCustomerInfo]);
+  }, [accept, refresh, remember]);
 
-  const purchasePackage = useCallback(
-    async (pkg: PurchasesPackage): Promise<{ success: boolean; error?: string }> => {
-      if (!isConfigured) {
-        return { success: false, error: 'RevenueCat API key is not configured yet.' };
-      }
-      setIsPurchasing(true);
-      try {
-        const { customerInfo } = await Purchases.purchasePackage(pkg);
-        setDevOverride(null);
-        const hasNamedEntitlement = Boolean(customerInfo?.entitlements?.active?.[PRO_ENTITLEMENT_ID]);
-        const hasAnyEntitlement = Object.keys(customerInfo?.entitlements?.active || {}).length > 0;
-        const hasActiveSub = (customerInfo?.activeSubscriptions?.length ?? 0) > 0;
-        const hasNonSubTx = (customerInfo?.nonSubscriptionTransactions?.length ?? 0) > 0;
-        const active = hasNamedEntitlement || hasAnyEntitlement || hasActiveSub || hasNonSubTx;
-        setIsPro(active);
-        if (!active) {
-          return {
-            success: false,
-            error: 'Purchase completed, but no active entitlement or subscription was attached to this product in RevenueCat.',
-          };
-        }
-        return { success: true };
-      } catch (e: any) {
-        if (e?.userCancelled) {
-          return { success: false };
-        }
-        return { success: false, error: e?.message || 'Purchase failed' };
-      } finally {
-        setIsPurchasing(false);
-      }
-    },
-    [applyCustomerInfo, isConfigured]
-  );
-
-  const restorePurchases = useCallback(async (): Promise<{
-    success: boolean;
-    isPro: boolean;
-    error?: string;
-  }> => {
-    if (!isConfigured) {
-      return { success: false, isPro: false, error: 'RevenueCat API key is not configured yet.' };
-    }
+  const buy = useCallback(async (): Promise<BuyResult> => {
+    if (answer.current) return { status: 'cancelled' };
     setIsPurchasing(true);
     try {
-      const info = await Purchases.restorePurchases();
-      const active = applyCustomerInfo(info);
-      return { success: true, isPro: active };
-    } catch (e: any) {
-      return { success: false, isPro: false, error: e?.message || 'Restore failed' };
+      // The outcome comes through the listeners; the request itself only fails when the store sheet cannot open
+      return await new Promise<BuyResult>((resolve) => {
+        answer.current = resolve;
+        requestPurchase({
+          request: { google: { skus: [PRO_PRODUCT_ID] }, apple: { sku: PRO_PRODUCT_ID } },
+          type: 'in-app',
+        }).catch((e) => {
+          // Its own event usually says more, so that one goes first
+          setTimeout(() => {
+            if (answer.current !== resolve) return;
+            answer.current = null;
+            resolve(e?.code === ErrorCode.UserCancelled ? { status: 'cancelled' } : { status: 'failed', error: e?.message ?? '' });
+          }, 500);
+        });
+      });
     } finally {
       setIsPurchasing(false);
     }
-  }, [applyCustomerInfo, isConfigured]);
-
-  const enableDevPro = useCallback(() => {
-    if (__DEV__) {
-      setDevOverride(true);
-      setIsPro(true);
-    }
   }, []);
 
-  const disableDevPro = useCallback(() => {
-    if (__DEV__) {
-      setDevOverride(false);
-      setIsPro(false);
-    }
-  }, []);
+  const enableDevPro = useCallback(() => { if (__DEV__) setDevOverride(true); }, []);
+  const disableDevPro = useCallback(() => { if (__DEV__) setDevOverride(false); }, []);
 
   return (
-    <SubscriptionContext.Provider
-      value={{
-        isPro,
-        isReady,
-        isConfigured,
-        configError,
-        isPurchasing,
-        currentOffering,
-        packages,
-        purchasePackage,
-        restorePurchases,
-        refreshStatus,
-        enableDevPro,
-        disableDevPro,
-      }}
-    >
+    <SubscriptionContext.Provider value={{ isPro: devOverride ?? owned, isReady, isPurchasing, price, buy, refresh, enableDevPro, disableDevPro }}>
       {children}
     </SubscriptionContext.Provider>
   );
